@@ -88,11 +88,13 @@ class ObdManager(
     private val writeGate: VehicleWriteGate = VehicleWriteGate(now),
     /** Saves the "cleared by you" note in the vehicle's history. */
     private val recordClearNote: suspend (DiagnosticObservation) -> Unit = history::saveObservation,
+    /** The app name (`app_name`), used in the exported communication log header. */
+    appName: String = "App",
 ) : ObdConnection, DiagnosticCommandHandler, ObdAdvancedControls, VehicleCodeClearing {
 
     private val statsTracker = ConnectionStatsTracker()
     override val stats: StateFlow<ConnectionStats> = statsTracker.stats
-    override val trafficLog = TrafficLog()
+    override val trafficLog = TrafficLog(appName = appName)
     private val observers = TrafficObservers(statsTracker, trafficLog)
 
     private val _adapterInfo = MutableStateFlow<AdapterInfo?>(null)
