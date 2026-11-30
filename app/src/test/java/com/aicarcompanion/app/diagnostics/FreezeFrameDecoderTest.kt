@@ -138,4 +138,43 @@ class FreezeFrameDecoderTest {
             assertTrue(c, c.startsWith("02"))
         }
     }
+
+    // ---- Several ECUs: values are withheld, never matched by position -----------------------------
+
+    private val twoEcus = "42 02 00 00 00\r42 02 00 04 20"
+
+    @Test fun `when two ECUs answer 0202 no value is requested and none is shown`() = runTest {
+        val sent = mutableListOf<String>()
+        val r = FreezeFrameDecoder.read(
+            script(mapOf("020200" to twoEcus, "020000" to bitmap, "020C00" to "42 0C 00 00 00\r42 0C 00 0C 80"), sent),
+        ) as FreezeFrameRead.Frame
+        assertEquals("P0420", r.dtc)
+        assertTrue(r.valuesWithheld)
+        assertTrue(r.values.isEmpty())
+        assertEquals(listOf("020200"), sent) // not even the supported bitmap, and never 020C00
+    }
+
+    @Test fun `the order the ECUs answer a value request cannot change what is shown`() = runTest {
+        for (order in listOf("42 0C 00 00 00\r42 0C 00 0C 80", "42 0C 00 0C 80\r42 0C 00 00 00")) {
+            val sent = mutableListOf<String>()
+            val r = FreezeFrameDecoder.read(script(mapOf("020200" to twoEcus, "020000" to bitmap, "020C00" to order), sent)) as FreezeFrameRead.Frame
+            assertTrue(r.valuesWithheld)
+            assertTrue("no 800 and no 0 rpm", r.values.none { it.value != null })
+            assertTrue("020C00" !in sent)
+        }
+    }
+
+    @Test fun `a single ECU still reads its values and is not withheld`() = runTest {
+        val r = FreezeFrameDecoder.read(
+            script(mapOf("020200" to "42 02 00 04 20", "020000" to bitmap, "020400" to "42 04 00 33", "020500" to "42 05 00 5A", "020C00" to "42 0C 00 0C 80", "020D00" to "42 0D 00 3C")),
+        ) as FreezeFrameRead.Frame
+        assertTrue(!r.valuesWithheld)
+        assertEquals(800.0, r.values.first { it.pid == ObdPid.ENGINE_RPM }.value!!, 0.0)
+    }
+
+    @Test fun `readings never asked for after a missing answer are marked not requested`() = runTest {
+        val r = FreezeFrameDecoder.read(script(mapOf("020200" to "42 02 00 01 71", "020000" to bitmap, "020400" to "42 04 00 33", "020500" to null))) as FreezeFrameRead.Frame
+        assertEquals(listOf(true, false, false, false), r.values.map { it.requested })
+        assertTrue(r.values.drop(1).all { it.value == null })
+    }
 }

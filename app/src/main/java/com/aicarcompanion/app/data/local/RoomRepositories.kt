@@ -8,6 +8,7 @@ import com.aicarcompanion.app.domain.model.DtcStatus
 import com.aicarcompanion.app.diagnostics.obd.FreezeFrameDecoder
 import com.aicarcompanion.app.diagnostics.obd.IgnitionType
 import com.aicarcompanion.app.domain.model.FreezeFrame
+import com.aicarcompanion.app.domain.model.FreezeFrameReadState
 import com.aicarcompanion.app.domain.model.FreezeFrameReading
 import com.aicarcompanion.app.diagnostics.obd.ReadinessDecoder
 import com.aicarcompanion.app.domain.model.CodeSetStatus
@@ -144,19 +145,29 @@ class RoomHistoryRepository(
 
     override fun latestFreezeFrame(vehicleId: String): Flow<FreezeFrame?> =
         dao.observeLatestFreezeFrame(vehicleId).map { rows ->
-            val head = rows.firstOrNull() ?: return@map null
+            // The pid 0x02 row is the header that records the code and the frame-level state; it is not a reading.
+            val head = rows.firstOrNull { it.pid == FreezeFrameDecoder.DTC_PID } ?: return@map null
             FreezeFrame(
                 sessionId = head.readSessionId, vehicleId = head.vehicleId, dtc = head.dtc,
                 readAt = Instant.ofEpochMilli(head.readAtMillis),
-                readings = rows.filter { it.pid != FreezeFrameDecoder.DTC_PID }.map { FreezeFrameReading(it.pid, it.value, it.unit) },
+                readings = rows.filter { it.pid != FreezeFrameDecoder.DTC_PID }.map {
+                    FreezeFrameReading(it.pid, it.value, it.unit, enumOr(it.state, FreezeFrameReadState.NOT_REPORTED))
+                },
+                valuesWithheld = head.state == HEADER_MULTIPLE_ECUS,
             )
         }
 
     override suspend fun recordFreezeFrame(frame: FreezeFrame) {
         val millis = frame.readAt.toEpochMilli()
-        val header = FreezeFrameEntity(0, frame.sessionId, frame.vehicleId, frame.dtc, FreezeFrameDecoder.DTC_PID, null, "", millis)
+        // Header row (pid 0x02): records the code that stored the frame. NOT a reading; value is always null.
+        val header = FreezeFrameEntity(
+            0, frame.sessionId, frame.vehicleId, frame.dtc, FreezeFrameDecoder.DTC_PID, null, "", millis,
+            if (frame.valuesWithheld) HEADER_MULTIPLE_ECUS else "SINGLE_ECU",
+        )
         dao.insertFreezeFrame(
-            listOf(header) + frame.readings.map { FreezeFrameEntity(0, frame.sessionId, frame.vehicleId, frame.dtc, it.pid, it.value, it.unit, millis) },
+            listOf(header) + frame.readings.map {
+                FreezeFrameEntity(0, frame.sessionId, frame.vehicleId, frame.dtc, it.pid, it.value, it.unit, millis, it.state.name)
+            },
         )
     }
 
@@ -192,3 +203,5 @@ class RoomResponseCache(private val dao: ResponseCacheDao) : ResponseCache {
 /** Convenience used by tests and the active-vehicle UI. */
 suspend fun VehicleRepository.activeVehicle(): Vehicle? =
     activeVehicleId.first()?.let { observeVehicle(it).first() }
+
+private const val HEADER_MULTIPLE_ECUS = "MULTIPLE_ECUS"

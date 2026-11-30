@@ -34,6 +34,7 @@ import com.aicarcompanion.app.domain.livedata.DashboardLayout
 import com.aicarcompanion.app.domain.livedata.UnitChoice
 import com.aicarcompanion.app.domain.livedata.UnitConversion
 import com.aicarcompanion.app.domain.model.FreezeFrame
+import com.aicarcompanion.app.domain.model.FreezeFrameReadState
 import com.aicarcompanion.app.domain.model.FreezeFrameReading
 import com.aicarcompanion.app.domain.model.TroubleCodeRead
 import com.aicarcompanion.app.domain.repository.DashboardRepository
@@ -53,6 +54,8 @@ import kotlinx.coroutines.flow.stateIn
 
 const val FREEZE_FRAME_TAG = "freeze_frame"
 const val NOT_REPORTED = "Not reported"
+const val NOT_READ = "Not read"
+const val WITHHELD_NOTICE = "Several control units answered, so these values can't be matched to this code safely."
 
 /**
  * The freeze frame belongs to [code] only when it was stored for exactly that code and saved with the
@@ -76,7 +79,11 @@ fun freezeFrameRows(frame: FreezeFrame, unitFor: (Int) -> UnitChoice?): List<Fre
 
 private fun rowFor(pid: ObdPid, r: FreezeFrameReading, chosen: UnitChoice?): FreezeFrameRow {
     val unit = chosen?.takeIf { it.baseUnit == pid.unit } ?: UnitConversion.defaultFor(pid.unit)
-    val raw = r.value ?: return FreezeFrameRow(pid.label, NOT_REPORTED, "", "${pid.label}: not reported")
+    val raw = r.value ?: return if (r.state == FreezeFrameReadState.NOT_READ) {
+        FreezeFrameRow(pid.label, NOT_READ, "", "${pid.label}: not read")
+    } else {
+        FreezeFrameRow(pid.label, NOT_REPORTED, "", "${pid.label}: not reported")
+    }
     val text = unit?.let { UnitConversion.format(raw, it) } ?: "%.1f".format(raw)
     val symbol = unit?.symbol ?: pid.unit
     return FreezeFrameRow(pid.label, text, symbol, "${pid.label}: $text ${unit?.spoken ?: pid.unit}")
@@ -147,7 +154,7 @@ fun FreezeFrameContent(frame: FreezeFrame?, rows: List<FreezeFrameRow>, modifier
         if (frame != null && rows.isEmpty()) {
             item {
                 Text(
-                    "The car didn't list any readings this app can show for this frame.",
+                    if (frame.valuesWithheld) WITHHELD_NOTICE else "The car didn't list any readings this app can show for this frame.",
                     style = MaterialTheme.typography.bodyMedium, color = t.textSecondary,
                 )
             }

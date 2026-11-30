@@ -12,6 +12,7 @@ import com.aicarcompanion.app.domain.model.ObservationKind
 import com.aicarcompanion.app.domain.model.CodeSetStatus
 import com.aicarcompanion.app.domain.model.DtcStatus
 import com.aicarcompanion.app.domain.model.FreezeFrame
+import com.aicarcompanion.app.domain.model.FreezeFrameReadState
 import com.aicarcompanion.app.domain.model.FreezeFrameReading
 import com.aicarcompanion.app.domain.model.ReadinessSnapshot
 import com.aicarcompanion.app.domain.model.SensorReading
@@ -595,10 +596,37 @@ class ObdManager(
     private suspend fun readFreezeFrame(vehicleId: String, sessionId: String, at: java.time.Instant, readLink: Elm327Session?) {
         fun sameLink() = session != null && session === readLink && _state.value is ObdConnectionState.Connected && !clearing.value
         if (!sameLink()) return
-        val frame = FreezeFrameDecoder.read({ command -> if (sameLink()) guarded { it.execute(command) } else null }) as? FreezeFrameRead.Frame ?: return
-        if (!sameLink()) return
+        val generation = clearGeneration
+        val send: suspend (String) -> String? = { command ->
+            if (!sameLink()) {
+                null
+            } else {
+                try {
+                    // Checked again once this request's turn on the adapter begins, so a 02 queued behind a clear never runs after it.
+                    guarded { it.execute(command, skipIf = { clearing.value }) }
+                } catch (e: CommandSkippedException) {
+                    null
+                }
+            }
+        }
+        val frame = FreezeFrameDecoder.read(send) as? FreezeFrameRead.Frame ?: return
+        // A clear started (or finished) while this was being read: the frame no longer describes the car.
+        if (!sameLink() || generation != clearGeneration) return
         history.recordFreezeFrame(
-            FreezeFrame(sessionId, vehicleId, frame.dtc, at, frame.values.map { FreezeFrameReading(it.pid.pid, it.value, it.pid.unit) }),
+            FreezeFrame(
+                sessionId, vehicleId, frame.dtc, at,
+                frame.values.map {
+                    FreezeFrameReading(
+                        it.pid.pid, it.value, it.pid.unit,
+                        when {
+                            it.value != null -> FreezeFrameReadState.REPORTED
+                            it.requested -> FreezeFrameReadState.NOT_REPORTED
+                            else -> FreezeFrameReadState.NOT_READ
+                        },
+                    )
+                },
+                frame.valuesWithheld,
+            ),
         )
     }
 
@@ -608,6 +636,8 @@ class ObdManager(
     override val codeReadSession: StateFlow<CodeReadSession?> = _codeReadSession.asStateFlow()
     /** True from the start of a clear until it finishes. Live polling holds off while it is set. */
     private val clearing = MutableStateFlow(false)
+    /** Incremented just before a Mode 04 is sent; a read that began earlier must not save anything after it. */
+    @Volatile private var clearGeneration = 0
 
     /** Every rule that doesn't involve the token. Null means all hold. */
     private fun clearPreconditionFailure(vehicleId: String): ClearCodesRefusal? = when {
@@ -671,6 +701,7 @@ class ObdManager(
             if (_codeReadSession.value?.sessionId != read.sessionId) return@withContext refuse(ClearCodesRefusal.CODES_CHANGED)
             val before = history.latestTroubleCodeRead(vehicleId).first()?.takeIf { it.sessionId == read.sessionId }?.codes.orEmpty()
             vlog("Clear codes sent", "codesBefore" to before.size)
+            clearGeneration++
             val answer = guarded { it.sendClearCodes(permit) }
             // Whatever the answer, what the car stores may have changed: the old read no longer counts.
             _codeReadSession.value = null

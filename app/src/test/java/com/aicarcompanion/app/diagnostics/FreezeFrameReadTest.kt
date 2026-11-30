@@ -9,7 +9,13 @@ import com.aicarcompanion.app.diagnostics.obd.AdapterRadio
 import com.aicarcompanion.app.diagnostics.obd.ClearCodesTokenResult
 import com.aicarcompanion.app.diagnostics.obd.ObdManager
 import com.aicarcompanion.app.diagnostics.obd.ReadOnlyCommandPolicy
+import com.aicarcompanion.app.diagnostics.obd.ClearCodesResult
+import com.aicarcompanion.app.diagnostics.obd.ElmLink
+import com.aicarcompanion.app.domain.model.FreezeFrameReadState
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -28,7 +34,7 @@ class FreezeFrameReadTest {
     private val vehicle = "bmw"
     private var clock = Instant.parse("2026-11-30T12:00:00Z")
 
-    private fun TestScope.manager(adapter: FakeElmAdapter) = ObdManager(
+    private fun TestScope.manager(adapter: ElmLink) = ObdManager(
         backgroundScope, { adapter }, history, now = { clock }, reconnectDelaysOverride = listOf(1_000), clearCodesAllowed = { true },
     )
 
@@ -106,5 +112,61 @@ class FreezeFrameReadTest {
         val m = connectAndRead(adapter)
         assertEquals(history.latestTroubleCodeRead(vehicle).first()!!.sessionId, m.codeReadSession.value!!.sessionId)
         assertTrue(history.latestFreezeFrame(vehicle).first()!!.readings.all { it.value == null || it.pid != 0x0C })
+    }
+
+    /** Holds the answer to the commands in [gates] until their gate opens, so a test can control who owns the adapter. */
+    private class GatedLink(private val inner: FakeElmAdapter, private val gates: Map<String, CompletableDeferred<Unit>>) : ElmLink {
+        override suspend fun write(text: String) = inner.write(text)
+        override suspend fun readUntilPrompt(timeoutMillis: Long): String {
+            gates[inner.written.lastOrNull()]?.await()
+            return inner.readUntilPrompt(timeoutMillis)
+        }
+        override fun close() = inner.close()
+    }
+
+    @Test fun `several ECUs answering keeps the code, withholds every value and sends no value request`() = runTest {
+        val adapter = engineOff(mapOf("020200" to "42 02 00 00 00\r42 02 00 01 71"))
+        connectAndRead(adapter)
+        val saved = history.latestFreezeFrame(vehicle).first()!!
+        assertEquals("P0171", saved.dtc)
+        assertTrue(saved.valuesWithheld)
+        assertTrue(saved.readings.isEmpty())
+        assertEquals(listOf("020200"), adapter.written.filter { it.startsWith("02") })
+    }
+
+    @Test fun `readings not asked for after a missing answer are saved as not read, asked-but-silent ones as not reported`() = runTest {
+        val adapter = engineOff(mapOf("020500" to "NO DATA"))
+        adapter.timeouts["020C00"] = 10
+        connectAndRead(adapter)
+        val byPid = history.latestFreezeFrame(vehicle).first()!!.readings.associateBy { it.pid }
+        assertEquals(FreezeFrameReadState.REPORTED, byPid.getValue(0x04).state)
+        assertEquals(FreezeFrameReadState.NOT_REPORTED, byPid.getValue(0x05).state)
+        assertEquals(FreezeFrameReadState.NOT_READ, byPid.getValue(0x0C).state)
+        assertEquals(FreezeFrameReadState.NOT_READ, byPid.getValue(0x0D).state)
+    }
+
+    @Test fun `a freeze-frame request queued behind another command never runs once a clear has started`() = runTest {
+        val readiness = CompletableDeferred<Unit>()
+        val holder = CompletableDeferred<Unit>()
+        val adapter = engineOff()
+        val m = manager(GatedLink(adapter, mapOf("0101" to readiness, "ATRV" to holder)))
+        // Another caller queues for the adapter behind the readiness answer, so it takes its turn before the
+        // freeze-frame request; that request is then already waiting when the clear begins.
+        adapter.onCommand = { if (it == "0101") launch { m.sendConsoleCommand("ATRV") } }
+        m.connect(device); runCurrent()
+        val read = launch { m.readTroubleCodes(vehicle) }
+        runCurrent()
+        readiness.complete(Unit)
+        runCurrent()
+        assertTrue("the other caller holds the adapter", adapter.written.last() == "ATRV")
+        val token = (m.issueClearCodesToken(vehicle) as ClearCodesTokenResult.Issued).token
+        val clear = launch { assertTrue(m.clearCodes(vehicle, token) is ClearCodesResult.Cleared) }
+        runCurrent()
+        holder.complete(Unit)
+        advanceUntilIdle()
+        read.join(); clear.join()
+        assertTrue("04" in adapter.written)
+        assertTrue("no 02 request after the clear began: ${adapter.written}", adapter.written.none { it.startsWith("02") })
+        assertNull("no frame for the read the clear invalidated", history.latestFreezeFrame(vehicle).first())
     }
 }

@@ -97,10 +97,15 @@ data class FreezeFrameEntity(
     val dtc: String,
     /** Mode 02 PID. 0x02 is the header row that records the code itself (value null). */
     val pid: Int,
-    /** Null = the car didn't report it. */
+    /** Null = no value (see [state]). Never shown as zero. */
     val value: Double?,
     val unit: String,
     val readAtMillis: Long,
+    /**
+     * For a reading row: FreezeFrameReadState name. For the pid 0x02 header row (which records the code,
+     * is NOT a reading, and has no value): "MULTIPLE_ECUS" when values were withheld, otherwise "SINGLE_ECU".
+     */
+    val state: String,
 )
 
 @Entity(

@@ -11,6 +11,7 @@ import com.aicarcompanion.app.data.local.MIGRATION_1_2
 import com.aicarcompanion.app.data.local.MIGRATION_2_3
 import com.aicarcompanion.app.data.local.MIGRATION_3_4
 import com.aicarcompanion.app.domain.model.FreezeFrame
+import com.aicarcompanion.app.domain.model.FreezeFrameReadState
 import com.aicarcompanion.app.domain.model.FreezeFrameReading
 import com.aicarcompanion.app.data.local.RoomHistoryRepository
 import com.aicarcompanion.app.diagnostics.obd.Monitor
@@ -238,7 +239,7 @@ class AppDatabaseMigrationTest {
         val entities = JSONObject(schemaFile(4).readText()).getJSONObject("database").getJSONArray("entities")
         val table = (0 until entities.length()).map { entities.getJSONObject(it) }.single { it.getString("tableName") == "freeze_frames" }
         val fields = table.getJSONArray("fields").let { f -> (0 until f.length()).map { f.getJSONObject(it).getString("columnName") } }
-        assertEquals(listOf("id", "readSessionId", "vehicleId", "dtc", "pid", "value", "unit", "readAtMillis"), fields)
+        assertEquals(listOf("id", "readSessionId", "vehicleId", "dtc", "pid", "value", "unit", "readAtMillis", "state"), fields)
         val fk = table.getJSONArray("foreignKeys").getJSONObject(0)
         assertEquals("dtc_reads", fk.getString("table"))
         assertEquals("CASCADE", fk.getString("onDelete"))
@@ -264,12 +265,20 @@ class AppDatabaseMigrationTest {
         val repo = RoomHistoryRepository(database.serviceRecordDao(), database.diagnosticHistoryDao())
         val frame = FreezeFrame(
             "s1", "bmw", "P0171", Instant.ofEpochMilli(1000),
-            listOf(FreezeFrameReading(0x05, null, "°C"), FreezeFrameReading(0x0C, 800.0, "rpm")),
+            listOf(FreezeFrameReading(0x05, null, "°C"), FreezeFrameReading(0x0C, 800.0, "rpm"), FreezeFrameReading(0x0D, null, "km/h", FreezeFrameReadState.NOT_READ)),
         )
         repo.recordFreezeFrame(frame)
         assertEquals(frame, repo.latestFreezeFrame("bmw").first())
         database.openHelper.writableDatabase.execSQL("PRAGMA foreign_keys=ON")
         database.openHelper.writableDatabase.execSQL("DELETE FROM dtc_reads WHERE sessionId = 's1'")
         assertNull(repo.latestFreezeFrame("bmw").first())
+    }
+
+    @Test fun `a frame whose values were withheld round trips as withheld`() = runBlocking {
+        createV3WithData()
+        val repo = RoomHistoryRepository(openV2().serviceRecordDao(), openV2().diagnosticHistoryDao())
+        val frame = FreezeFrame("s1", "bmw", "P0171", Instant.ofEpochMilli(1000), emptyList(), valuesWithheld = true)
+        repo.recordFreezeFrame(frame)
+        assertEquals(frame, repo.latestFreezeFrame("bmw").first())
     }
 }

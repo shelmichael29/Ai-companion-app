@@ -2,16 +2,24 @@ package com.aicarcompanion.app.diagnostics.obd
 
 import com.aicarcompanion.app.diagnostics.dtc.DtcDecoder
 
-/** One reading stored in a freeze frame. [value] null means the car did not report it; it is never shown as 0. */
-data class FreezeFrameValue(val pid: ObdPid, val value: Double?)
+/**
+ * One reading stored in a freeze frame. [value] null means it has no value; it is never shown as 0.
+ * [requested] false means the request was never sent because an earlier answer was missing ("Not read"),
+ * as opposed to asked and not reported by the car ("Not reported").
+ */
+data class FreezeFrameValue(val pid: ObdPid, val value: Double?, val requested: Boolean = true)
 
 /**
  * The outcome of asking for the freeze frame (SAE J1979 Mode 02, frame 0).
  * [NoFrame], [Unsupported] and [Failed] never carry values, and none of them is ever shown as a zero reading.
  */
 sealed interface FreezeFrameRead {
-    /** The car stored a frame for [dtc]. [values] holds only readings that were asked for because the frame lists them. */
-    data class Frame(val dtc: String, val values: List<FreezeFrameValue>) : FreezeFrameRead
+    /**
+     * The car stored a frame for [dtc]. [values] holds only readings that were asked for because the frame lists them.
+     * [valuesWithheld] is true when several ECUs answered: with headers off their answers can't be matched to the
+     * ECU that stored the code, so no value is requested or shown ([values] is empty).
+     */
+    data class Frame(val dtc: String, val values: List<FreezeFrameValue>, val valuesWithheld: Boolean = false) : FreezeFrameRead
     /** The car answered that it holds no frame (PID 02 answered `00 00`). */
     data object NoFrame : FreezeFrameRead
     /** The car or adapter doesn't offer freeze frames (`7F 02 11/12`, "?" or NO DATA). */
@@ -22,7 +30,10 @@ sealed interface FreezeFrameRead {
 /** Which of several answering ECUs reported the frame's code: its position among them, and how many answered. */
 data class FrameSource(val index: Int, val count: Int)
 
-/** What the answer to `0202 00` (the code that stored the frame) says. */
+/**
+ * What the answer to `0202 00` (the code that stored the frame) says. A NO DATA or "?" answer is treated as
+ * [Unsupported] (many ECUs stay silent when they hold no frame); it is never turned into a frame or a value.
+ */
 sealed interface FrameDtcAnswer {
     data class Stored(val dtc: String, val source: FrameSource) : FrameDtcAnswer
     data object NoFrame : FrameDtcAnswer
@@ -32,9 +43,9 @@ sealed interface FrameDtcAnswer {
 
 /**
  * Pure SAE J1979 Mode 02 decoder. No Android types, no I/O. A Mode 02 answer is `42 <PID> <frame> <data...>`;
- * only frame 0 is ever asked for. The adapter runs with headers off, so ECUs are told apart only by their
- * position in the answer: values are taken from the same position as the ECU that reported the frame's code,
- * and only when the same number of ECUs answered. Otherwise the value is "not reported" rather than a guess.
+ * only frame 0 is ever asked for. The adapter runs with headers off, so ECUs can't be told apart and the order
+ * in which they answer isn't guaranteed. Values are therefore only requested and decoded when exactly one ECU
+ * answered `0202 00`; when several did, [read] withholds every value ([FreezeFrameRead.Frame.valuesWithheld]).
  * The Mode 01 decoders in [ObdPid] are reused for the values.
  */
 object FreezeFrameDecoder {
@@ -115,7 +126,7 @@ object FreezeFrameDecoder {
      * in time. Asks `0202 00`, then `0200 00` (and `0220 00`, `0240 00` only when the previous bitmap signals
      * them and a catalog reading lives there), then one request per supported reading that [catalog] can decode.
      * Readings outside [catalog] are never requested. A missing answer ends the value requests; the rest are
-     * listed as not reported.
+     * marked as not requested ("Not read").
      */
     suspend fun read(send: suspend (String) -> String?, catalog: List<ObdPid> = ObdPid.entries): FreezeFrameRead {
         val stored = when (val answer = decodeDtc(send(command(DTC_PID)))) {
@@ -124,6 +135,9 @@ object FreezeFrameDecoder {
             is FrameDtcAnswer.Failed -> return FreezeFrameRead.Failed(answer.reason)
             is FrameDtcAnswer.Stored -> answer
         }
+        // Several ECUs answered: their order can differ between requests, so a value could belong to another
+        // module. Keep the code, ask for nothing else.
+        if (stored.source.count > 1) return FreezeFrameRead.Frame(stored.dtc, emptyList(), valuesWithheld = true)
         val supported = mutableSetOf<Int>()
         var base = 0x00
         while (true) {
@@ -138,7 +152,7 @@ object FreezeFrameDecoder {
         for (pid in catalog.filter { it.pid in supported && it.pid != DTC_PID }.sortedBy { it.pid }) {
             val raw = if (answering) send(command(pid.pid)) else null
             if (raw == null) answering = false
-            values += FreezeFrameValue(pid, decodeValue(raw, pid, stored.source))
+            values += FreezeFrameValue(pid, decodeValue(raw, pid, stored.source), requested = raw != null)
         }
         return FreezeFrameRead.Frame(stored.dtc, values)
     }

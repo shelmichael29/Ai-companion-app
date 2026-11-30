@@ -57,7 +57,7 @@ val MIGRATION_3_4: Migration = object : Migration(3, 4) {
         db.execSQL(
             "CREATE TABLE IF NOT EXISTS `freeze_frames` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `readSessionId` TEXT NOT NULL, " +
                 "`vehicleId` TEXT NOT NULL, `dtc` TEXT NOT NULL, `pid` INTEGER NOT NULL, `value` REAL, `unit` TEXT NOT NULL, " +
-                "`readAtMillis` INTEGER NOT NULL, " +
+                "`readAtMillis` INTEGER NOT NULL, `state` TEXT NOT NULL, " +
                 "FOREIGN KEY(`readSessionId`) REFERENCES `dtc_reads`(`sessionId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         )
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_freeze_frames_readSessionId` ON `freeze_frames` (`readSessionId`)")

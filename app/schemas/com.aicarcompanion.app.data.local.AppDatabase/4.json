@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 4,
-    "identityHash": "1eeac62e743edacdff4c44a0191e062b",
+    "identityHash": "e2be2de310fc8aba8832e5d7e4911b9a",
     "entities": [
       {
         "tableName": "vehicles",
@@ -476,7 +476,7 @@
       },
       {
         "tableName": "freeze_frames",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `readSessionId` TEXT NOT NULL, `vehicleId` TEXT NOT NULL, `dtc` TEXT NOT NULL, `pid` INTEGER NOT NULL, `value` REAL, `unit` TEXT NOT NULL, `readAtMillis` INTEGER NOT NULL, FOREIGN KEY(`readSessionId`) REFERENCES `dtc_reads`(`sessionId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `readSessionId` TEXT NOT NULL, `vehicleId` TEXT NOT NULL, `dtc` TEXT NOT NULL, `pid` INTEGER NOT NULL, `value` REAL, `unit` TEXT NOT NULL, `readAtMillis` INTEGER NOT NULL, `state` TEXT NOT NULL, FOREIGN KEY(`readSessionId`) REFERENCES `dtc_reads`(`sessionId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
@@ -523,6 +523,12 @@
             "fieldPath": "readAtMillis",
             "columnName": "readAtMillis",
             "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "state",
+            "columnName": "state",
+            "affinity": "TEXT",
             "notNull": true
           }
         ],
@@ -1015,7 +1021,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '1eeac62e743edacdff4c44a0191e062b')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'e2be2de310fc8aba8832e5d7e4911b9a')"
     ]
   }
 }

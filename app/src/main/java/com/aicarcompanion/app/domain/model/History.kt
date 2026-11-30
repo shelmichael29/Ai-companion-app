@@ -106,6 +106,22 @@ data class FreezeFrame(
     val dtc: String,
     val readAt: Instant,
     val readings: List<FreezeFrameReading>,
+    /** True when several ECUs answered: no value could be matched to the ECU that stored [dtc], so [readings] is empty. */
+    val valuesWithheld: Boolean = false,
 )
 
-data class FreezeFrameReading(val pid: Int, val value: Double?, val unit: String)
+/** Why a freeze-frame reading has (or has no) value. Never shown as zero when there is no value. */
+enum class FreezeFrameReadState {
+    REPORTED,
+    /** Asked for, and the car didn't report it. */
+    NOT_REPORTED,
+    /** Never asked for, because an earlier answer was missing. */
+    NOT_READ,
+}
+
+data class FreezeFrameReading(
+    val pid: Int,
+    val value: Double?,
+    val unit: String,
+    val state: FreezeFrameReadState = if (value != null) FreezeFrameReadState.REPORTED else FreezeFrameReadState.NOT_REPORTED,
+)

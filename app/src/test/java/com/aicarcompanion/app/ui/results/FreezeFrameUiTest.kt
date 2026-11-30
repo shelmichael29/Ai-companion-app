@@ -94,4 +94,12 @@ class FreezeFrameUiTest {
         compose.onNodeWithContentDescription("Freeze frame for P0420").assertHeightIsAtLeast(48.dp).performClick()
         assertEquals(1, opened)
     }
+
+    @Test fun `withheld values say why and a not-read row says not read`() {
+        show(FreezeFrame("s2", "bmw", "P0420", at, emptyList(), valuesWithheld = true))
+        compose.onNodeWithText(WITHHELD_NOTICE).assertExists()
+        compose.onNodeWithText(NOT_REPORTED).assertDoesNotExist()
+        val notRead = FreezeFrame("s2", "bmw", "P0420", at, listOf(FreezeFrameReading(0x0C, null, "rpm", com.aicarcompanion.app.domain.model.FreezeFrameReadState.NOT_READ)))
+        assertEquals(NOT_READ, freezeFrameRows(notRead) { null }.single().value)
+    }
 }
