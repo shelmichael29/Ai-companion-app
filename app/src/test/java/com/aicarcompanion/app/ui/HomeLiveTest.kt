@@ -2,7 +2,17 @@ package com.aicarcompanion.app.ui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import com.aicarcompanion.app.diagnostics.obd.IgnitionType
+import com.aicarcompanion.app.diagnostics.obd.ObdConnectionState
+import com.aicarcompanion.app.domain.model.CodeSetStatus
 import com.aicarcompanion.app.domain.model.DataOrigin
+import com.aicarcompanion.app.domain.model.DtcSeverity
+import com.aicarcompanion.app.domain.model.ReadinessSnapshot
+import com.aicarcompanion.app.domain.model.TroubleCodeRead
+import com.aicarcompanion.app.ui.home.codeSetCell
+import com.aicarcompanion.app.ui.home.everydayHealth
+import com.aicarcompanion.app.ui.home.healthSummary
+import com.aicarcompanion.app.ui.home.milCell
 import com.aicarcompanion.app.domain.model.DiagnosticTroubleCode
 import com.aicarcompanion.app.domain.model.DtcStatus
 import com.aicarcompanion.app.domain.model.EngineLayout
@@ -66,6 +76,38 @@ class HomeLiveTest {
         assertEquals(0, counts.permanent)
         assertTrue(counts.milLikely)
         assertFalse(codeCounts(listOf(c(DtcStatus.PENDING))).milLikely)
+    }
+
+    @Test fun aSetThatWasNotReadIsNeverANumber() {
+        assertEquals("Couldn't read", codeSetCell(CodeSetStatus.FAILED, 0))
+        assertEquals("Not supported", codeSetCell(CodeSetStatus.UNSUPPORTED, 0))
+        assertEquals("Not read", codeSetCell(null, 0)) // unknown (older read): not zero
+        assertEquals("0", codeSetCell(CodeSetStatus.READ, 0)) // only a real read may say zero
+        assertEquals("2", codeSetCell(CodeSetStatus.READ, 2))
+        assertEquals("1", codeSetCell(null, 1)) // codes that exist are never hidden
+    }
+
+    @Test fun theLightIsTheCarsAnswerAndNothingElse() {
+        fun snap(mil: Boolean) = ReadinessSnapshot("v", t, mil, 0, IgnitionType.SPARK, emptyMap())
+        assertEquals("Not read", milCell(null))
+        assertEquals("On", milCell(snap(true)))
+        assertEquals("Off", milCell(snap(false)))
+    }
+
+    @Test fun aFaultThatIsBothStoredAndPermanentCountsOnceForEveryday() {
+        fun c(s: DtcStatus) = DiagnosticTroubleCode("P0420", "x", status = s, severity = DtcSeverity.MODERATE, origin = DataOrigin.OBD_BLUETOOTH)
+        val codes = listOf(c(DtcStatus.STORED), c(DtcStatus.PERMANENT))
+        assertEquals("1 thing to look at", healthSummary(codes, null).title)
+        val health = everydayHealth(car(EngineLayout.INLINE), codes, null, ObdConnectionState.Disconnected)
+        assertTrue(health.detail, health.detail.contains("1 warning code"))
+    }
+
+    @Test fun anAllClearSaysWhenSomeCodesCouldNotBeRead() {
+        val read = TroubleCodeRead("s", "v", t, DataOrigin.OBD_BLUETOOTH, emptyList(), pendingStatus = CodeSetStatus.FAILED)
+        val health = everydayHealth(car(EngineLayout.INLINE), emptyList(), read, ObdConnectionState.Disconnected)
+        assertTrue(health.detail, health.detail.contains("couldn't be read"))
+        val clean = everydayHealth(car(EngineLayout.INLINE), emptyList(), read.copy(pendingStatus = null), ObdConnectionState.Disconnected)
+        assertFalse(clean.detail, clean.detail.contains("couldn't be read"))
     }
 
     @Test fun advancedPaletteIsAccessibleInBothThemes() {
