@@ -125,6 +125,8 @@ class GeminiReasoningProvider(
     private val clockMillis: () -> Long = { System.nanoTime() / 1_000_000 },
     /** Offline triage guides give Gemini the right clarifying questions for a described symptom. */
     private val offline: com.aicarcompanion.app.diagnostics.knowledge.OfflineKnowledge = com.aicarcompanion.app.diagnostics.knowledge.NoOfflineKnowledge,
+    /** The app name (`app_name`), put in the system instruction. */
+    private val appName: String = PromptBuilder.DEFAULT_APP_NAME,
 ) : ReasoningProvider {
 
     private val _status = MutableStateFlow(initialStatus())
@@ -203,7 +205,7 @@ class GeminiReasoningProvider(
             listOfNotNull(parser.extractTroubleCode(parser.normalize(request.utterance)))
         val allowedCodes = mentioned + ctx.demoCodes.map { it.code } + ctx.latestCodeRead?.codes?.map { it.code }.orEmpty() +
             verified?.text?.let { t -> CODE.findAll(t).map { it.value } }.orEmpty()
-        val system = PromptBuilder.systemInstruction(request.assistantName, request.profile, request.level, ctx, knowledge, mentioned, now()) +
+        val system = PromptBuilder.systemInstruction(request.assistantName, request.profile, request.level, ctx, knowledge, mentioned, now(), appName) +
             (verified?.let { PromptBuilder.verifiedResult(it.text) } ?: "") +
             triageFor(intent, request.utterance).orEmpty()
 

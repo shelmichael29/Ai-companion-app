@@ -136,6 +136,7 @@ interface AppContainer {
 
 class DefaultAppContainer(context: Context) : AppContainer {
     private val appContext = context.applicationContext
+    private val appName: String = appContext.getString(R.string.app_name)
     /** Lives as long as the app process; used for work that outlives a single screen. */
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val database by lazy { AppDatabase.create(appContext) }
@@ -200,6 +201,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
     private val obdManager by lazy {
         ObdManager(
             appScope, bluetooth, historyRepository,
+            appName = appName,
             config = { ObdConnectionConfig.effectiveFor(settings.settings.value.explanationLevel, obdConfig.config.value) },
             activeVehicle = { activeVehicle.value },
             protocolMemory = com.aicarcompanion.app.diagnostics.obd.SharedPreferencesProtocolMemory(
@@ -353,6 +355,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
         knowledge = dtcKnowledge,
         offline = offlineKnowledge,
         aiEnabled = { settings.settings.value.aiEnabled },
+        appName = appName,
         recorder = recorder,
         internetAvailable = { internetOnline.value },
         log = connectionLog,

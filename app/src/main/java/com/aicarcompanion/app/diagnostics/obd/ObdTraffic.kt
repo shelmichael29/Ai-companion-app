@@ -63,7 +63,12 @@ data class TrafficLogEntry(val atMillis: Long, val command: String, val response
  *   calibration IDs, CVNs, ECU name) and anything shaped like a VIN.
  * - Adapter Bluetooth addresses and device names are never logged.
  */
-class TrafficLog(private val capacity: Int = 300, private val clock: () -> Long = System::currentTimeMillis) : ElmTrafficObserver {
+class TrafficLog(
+    private val capacity: Int = 300,
+    private val clock: () -> Long = System::currentTimeMillis,
+    /** The app name (`app_name`), used in the export header. */
+    private val appName: String = "App",
+) : ElmTrafficObserver {
     @Volatile var enabled: Boolean = false
         set(value) { field = value; if (!value) clear() }
 
@@ -80,7 +85,7 @@ class TrafficLog(private val capacity: Int = 300, private val clock: () -> Long 
 
     /** Plain-text export for sharing with support. Already redacted. */
     fun export(): String = buildString {
-        appendLine("AI Car Companion OBD-II log (vehicle identifiers redacted)")
+        appendLine("$appName OBD-II log (vehicle identifiers redacted)")
         val start = _entries.value.firstOrNull()?.atMillis ?: 0
         _entries.value.forEach { e ->
             appendLine("+${e.atMillis - start}ms  ${e.command} -> ${e.response.replace('\r', ' ')}  [${e.outcome}, ${e.elapsedMillis}ms]")
