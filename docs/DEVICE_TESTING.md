@@ -279,6 +279,15 @@ Where each item runs: **[Phone]** the phone alone; **[Adapter]** phone plus the 
 2. [Phone] Airplane mode: ask about a trouble code and a recall; offline answers arrive and say they are offline.
 3. [Phone] Storage (Settings, Apps, Penelope, Storage) shows one pack, not two, after the update.
 
+## 0h. Freeze frame (v0.15.0, build 18) (NOT RUN in automated tests)
+Read-only checks. Engine off, ignition on. Nothing is cleared.
+1. 2011 BMW 528i with a stored code: Read codes. The row of the code the car reports shows a "Freeze frame" link; other rows do not.
+2. Open it and compare each reading (engine load, coolant temperature, rpm, speed, fuel trims, and so on) with a reference scanner's freeze frame for the same code. Values the scanner shows but the app lists as "Not reported" are acceptable; a wrong or zero value is not.
+3. With no stored code, or after a car without freeze frame support: no link, no error.
+4. Change a unit in Live data (for example coolant to °F); the freeze frame screen follows it.
+5. TalkBack: the link reads "Freeze frame for <code>"; each row is read as a single item; check light and dark at 200% font.
+6. Read codes twice: the second read's frame replaces the first; Clear codes behaves as before. Do not run Clear codes as part of this check.
+
 ## 0h. Honest diagnostics (v0.14.0, build 17) (NOT RUN in automated tests)
 Read-only checks. Engine off, ignition on. Do not clear anything.
 1. Upgrade in place from v0.13.0: vehicles, saved code reads and history intact. An old saved read shows Pending and Permanent as "Not read", never 0.

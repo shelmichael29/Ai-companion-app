@@ -68,7 +68,7 @@ fun ResultsScreen(
                 }
             }
             // The frame belongs to one code of the latest read; only the first row with that code links to it.
-            val frameKey = ui.codes.firstOrNull { freezeFrameFor(it.code, ui.freezeFrame, ui.lastRead) != null }?.let { it.code + it.status }
+            val frameKey = freezeFrameLinkKey(ui.codes, ui.freezeFrame, ui.lastRead)
             items(ui.codes, key = { it.code + it.status }) { code ->
                 DiagnosticResultCard(
                     DiagnosticPresentation.fromCode(code, readLabel),

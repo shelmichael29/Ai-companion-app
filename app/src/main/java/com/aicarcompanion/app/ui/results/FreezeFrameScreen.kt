@@ -61,6 +61,10 @@ const val NOT_REPORTED = "Not reported"
 fun freezeFrameFor(code: String, frame: FreezeFrame?, lastRead: TroubleCodeRead?): FreezeFrame? =
     frame?.takeIf { lastRead != null && it.sessionId == lastRead.sessionId && it.dtc == code }
 
+/** Key (code + status) of the one trouble-code row that links to the frame: the first row with the code it reports. */
+fun freezeFrameLinkKey(codes: List<com.aicarcompanion.app.domain.model.DiagnosticTroubleCode>, frame: FreezeFrame?, lastRead: TroubleCodeRead?): String? =
+    codes.firstOrNull { freezeFrameFor(it.code, frame, lastRead) != null }?.let { it.code + it.status }
+
 /** One line of the detail screen. [value] is the shown text; a reading the car didn't report says [NOT_REPORTED]. */
 data class FreezeFrameRow(val label: String, val value: String, val unit: String, val spoken: String)
 
