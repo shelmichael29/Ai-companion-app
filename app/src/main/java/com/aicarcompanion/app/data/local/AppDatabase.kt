@@ -11,6 +11,7 @@ import androidx.room.RoomDatabase
         ServiceRecordEntity::class,
         TroubleCodeReadEntity::class,
         TroubleCodeEntity::class,
+        ReadinessSnapshotEntity::class,
         SensorReadingEntity::class,
         ObservationEntity::class,
         MileageEntity::class,
@@ -19,7 +20,7 @@ import androidx.room.RoomDatabase
         DashboardGaugeEntity::class,
         DashboardPrefsEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -32,7 +33,7 @@ abstract class AppDatabase : RoomDatabase() {
     companion object {
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, "car_companion.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }

@@ -47,7 +47,12 @@ import com.aicarcompanion.app.diagnostics.obd.ObdTransport
 import com.aicarcompanion.app.domain.livedata.GaugeSpec
 import com.aicarcompanion.app.domain.livedata.LiveSensorCatalog
 import com.aicarcompanion.app.domain.livedata.SensorValueState
+import com.aicarcompanion.app.diagnostics.obd.IgnitionType
+import com.aicarcompanion.app.diagnostics.obd.Monitor
+import com.aicarcompanion.app.diagnostics.obd.MonitorState
+import com.aicarcompanion.app.domain.model.CodeSetStatus
 import com.aicarcompanion.app.domain.model.DataOrigin
+import com.aicarcompanion.app.domain.model.ReadinessSnapshot
 import com.aicarcompanion.app.domain.model.DiagnosticTroubleCode
 import com.aicarcompanion.app.domain.model.DtcSeverity
 import com.aicarcompanion.app.domain.model.DtcStatus
@@ -302,10 +307,46 @@ class DiyOverviewTest {
 
     // ---- Health -------------------------------------------------------------------------------
 
+    @Test fun aFailedPendingReadIsNeverShownAsZero() {
+        render(ui = ui.copy(lastRead = read.copy(pendingStatus = CodeSetStatus.FAILED, permanentStatus = CodeSetStatus.READ)))
+        compose.onNodeWithContentDescription("Pending: couldn't read", substring = true).assertExists()
+        compose.onNodeWithContentDescription("Pending: 0", substring = true).assertDoesNotExist()
+    }
+
+    @Test fun permanentCodesNeverReadAreNotShownAsZero() {
+        // An older read, or one where Mode 0A was never answered, has no permanent outcome: not read.
+        render(ui = ui.copy(lastRead = read))
+        compose.onNodeWithContentDescription("Permanent: not read", substring = true).assertExists()
+        compose.onNodeWithContentDescription("Permanent: 0", substring = true).assertDoesNotExist()
+    }
+
+    @Test fun anUnsupportedPermanentReadSaysNotSupported() {
+        render(ui = ui.copy(lastRead = read.copy(permanentStatus = CodeSetStatus.UNSUPPORTED)))
+        compose.onNodeWithContentDescription("Permanent: not supported", substring = true).assertExists()
+    }
+
+    @Test fun theLightIsNotReadUntilTheCarReportsIt_evenWithStoredCodes() {
+        // Main used to say "Likely on" here, from the stored code alone.
+        render(ui = ui.copy(codes = listOf(dtc(DtcStatus.STORED)), lastRead = read))
+        compose.onNodeWithContentDescription("Check engine light: not read yet", substring = true).assertExists()
+        compose.onAllNodesWithText("Likely on").assertCountEquals(0)
+    }
+
+    @Test fun theLightFollowsTheCarNotTheCodeCounts() {
+        render(ui = ui.copy(codes = listOf(dtc(DtcStatus.STORED)), lastRead = read, readiness = snapshot(false)))
+        compose.onNodeWithContentDescription("Check engine light: off, as reported by the car", substring = true).assertExists()
+    }
+
+    private fun snapshot(milOn: Boolean) = ReadinessSnapshot(
+        "bmw", Instant.parse("2026-11-16T21:34:00Z"), milOn, if (milOn) 1 else 0, IgnitionType.SPARK,
+        mapOf(Monitor.CATALYST to MonitorState.COMPLETE, Monitor.EVAP to MonitorState.INCOMPLETE),
+    )
+
     @Test fun codeCountsAreSpokenAndCodeRowsOpenDiagnostics() {
-        val taps = render(ui = ui.copy(codes = listOf(dtc(DtcStatus.STORED), dtc(DtcStatus.PENDING, "P0455")), lastRead = read))
-        compose.onNodeWithContentDescription("Codes: 1 stored, 1 pending, 0 permanent", substring = true).assertExists()
-        compose.onNodeWithContentDescription("Check engine light: likely on", substring = true).assertExists()
+        val fullRead = read.copy(pendingStatus = CodeSetStatus.READ, permanentStatus = CodeSetStatus.UNSUPPORTED)
+        val taps = render(ui = ui.copy(codes = listOf(dtc(DtcStatus.STORED), dtc(DtcStatus.PENDING, "P0455")), lastRead = fullRead, readiness = snapshot(true)))
+        compose.onNodeWithContentDescription("Codes: 1 stored. Pending: 1. Permanent: not supported.", substring = true).assertExists()
+        compose.onNodeWithContentDescription("Check engine light: on, as reported by the car", substring = true).assertExists()
         compose.onNodeWithContentDescription("P0171, Too much air or too little fuel, Stored").performScrollTo().performClick()
         assertEquals(1, taps.diagnostics)
         compose.onNodeWithText("Read codes").performScrollTo().performClick()

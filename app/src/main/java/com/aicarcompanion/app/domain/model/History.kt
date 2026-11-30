@@ -59,11 +59,39 @@ data class MileageEntry(
     val origin: DataOrigin,
 )
 
-/** One trouble-code read. [codes] may be empty, which means "no codes found at [readAt]". */
+/** How reading one set of codes (pending via Mode 07, permanent via Mode 0A) ended. */
+enum class CodeSetStatus {
+    /** The car answered; an empty list for this set really means "none". */
+    READ,
+    /** The car or adapter doesn't offer this set. Never shown as zero. */
+    UNSUPPORTED,
+    /** No usable answer (timeout, bus error). Never shown as zero. */
+    FAILED,
+}
+
+/**
+ * One trouble-code read. [codes] may be empty, which means "no stored codes found at [readAt]".
+ * [pendingStatus] and [permanentStatus] say whether those two sets were actually read; null means
+ * unknown (a read saved before the app recorded this, or entered by hand), which is also never zero.
+ */
 data class TroubleCodeRead(
     val sessionId: String,
     val vehicleId: String,
     val readAt: Instant,
     val origin: DataOrigin,
     val codes: List<RecordedTroubleCode>,
+    val pendingStatus: CodeSetStatus? = null,
+    val permanentStatus: CodeSetStatus? = null,
+)
+
+/** Check-engine light, code count and emissions monitors as the car reported them (Mode 01 PID 01). */
+data class ReadinessSnapshot(
+    val vehicleId: String,
+    val readAt: Instant,
+    val milOn: Boolean,
+    val dtcCount: Int,
+    val ignition: com.aicarcompanion.app.diagnostics.obd.IgnitionType,
+    val monitors: Map<com.aicarcompanion.app.diagnostics.obd.Monitor, com.aicarcompanion.app.diagnostics.obd.MonitorState>,
+    /** Mode 01 PID 41, only when the car lists it as supported; null otherwise. */
+    val driveCycle: Map<com.aicarcompanion.app.diagnostics.obd.Monitor, com.aicarcompanion.app.diagnostics.obd.MonitorState>? = null,
 )

@@ -279,6 +279,15 @@ Where each item runs: **[Phone]** the phone alone; **[Adapter]** phone plus the 
 2. [Phone] Airplane mode: ask about a trouble code and a recall; offline answers arrive and say they are offline.
 3. [Phone] Storage (Settings, Apps, Penelope, Storage) shows one pack, not two, after the update.
 
+## 0h. Honest diagnostics (v0.14.0, build 17) (NOT RUN in automated tests)
+Read-only checks. Engine off, ignition on. Do not clear anything.
+1. Upgrade in place from v0.13.0: vehicles, saved code reads and history intact. An old saved read shows Pending and Permanent as "Not read", never 0.
+2. 2011 BMW 528i, adapter connected, Read codes. Compare the check-engine light and each emissions monitor (complete / incomplete / not supported) on the Diagnostics readiness section against a reference scanner reading Mode 01 PID 01 at the same moment. Note whether the car reports the light on during key-on engine-off.
+3. Note whether the car supports Mode 0A (permanent codes). The Permanent cell should say a number only if the reference scanner can also read it; otherwise "Not supported". Compare the count of pending codes with the scanner.
+4. Unplug nothing mid-read, but turn the ignition off and Read codes: expect the existing "vehicle isn't responding" message, no zero counts.
+5. Settings, Data, sample data: the health strip never shows a check-engine light from sample data ("Not read").
+6. Clear codes is unchanged: it is still offered only after a fresh read, and needs its confirmation. Do not run it as part of this check.
+
 ## 0g. Phase 1C: DIY Overview (v0.11.0, build 12) (NOT RUN in automated tests)
 1. Upgrade in place from v0.10.0 at DIY: vehicles, history, personality, voice, home layout and Live Data layouts intact. The tab bar reads Overview, Live Data, Diagnostics, Drive, More; Garage is under More.
 2. Galaxy S26 Ultra, light and dark, normal and 200% font, TalkBack on: the pinned vehicle header and voice bar never hide the first panel; the voice bar stays one short row; nothing overlaps or is cut off; the nav bar clears the last panel.

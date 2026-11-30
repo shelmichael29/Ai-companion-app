@@ -1,10 +1,12 @@
 package com.aicarcompanion.app.data.memory
 
+import com.aicarcompanion.app.domain.model.CodeSetStatus
 import com.aicarcompanion.app.domain.model.DataOrigin
 import com.aicarcompanion.app.domain.model.DiagnosticObservation
 import com.aicarcompanion.app.domain.model.DtcStatus
 import com.aicarcompanion.app.domain.model.MaintenanceRecord
 import com.aicarcompanion.app.domain.model.MileageEntry
+import com.aicarcompanion.app.domain.model.ReadinessSnapshot
 import com.aicarcompanion.app.domain.model.RecordedSensorReading
 import com.aicarcompanion.app.domain.model.RecordedTroubleCode
 import com.aicarcompanion.app.domain.model.TroubleCodeRead
@@ -20,6 +22,7 @@ import java.util.UUID
 /** Non-persistent history, used by tests and previews. Mirrors the Room implementation's behavior. */
 class InMemoryHistoryRepository : VehicleHistoryRepository, MaintenanceRepository {
     private val reads = MutableStateFlow<List<TroubleCodeRead>>(emptyList())
+    private val snapshots = MutableStateFlow<List<ReadinessSnapshot>>(emptyList())
     private val readings = MutableStateFlow<List<RecordedSensorReading>>(emptyList())
     private val obs = MutableStateFlow<List<DiagnosticObservation>>(emptyList())
     private val miles = MutableStateFlow<List<MileageEntry>>(emptyList())
@@ -32,13 +35,25 @@ class InMemoryHistoryRepository : VehicleHistoryRepository, MaintenanceRepositor
     override fun troubleCodeHistory(vehicleId: String) =
         reads.map { all -> all.filter { it.vehicleId == vehicleId }.sortedByDescending { it.readAt }.flatMap { it.codes } }
 
-    override suspend fun recordTroubleCodes(vehicleId: String, codes: List<Pair<String, DtcStatus>>, origin: DataOrigin, readAt: Instant) {
+    override suspend fun recordTroubleCodes(
+        vehicleId: String,
+        codes: List<Pair<String, DtcStatus>>,
+        origin: DataOrigin,
+        readAt: Instant,
+        pendingStatus: CodeSetStatus?,
+        permanentStatus: CodeSetStatus?,
+    ) {
         val session = UUID.randomUUID().toString()
         val recorded = codes.distinct().map { (code, status) ->
             RecordedTroubleCode(nextId++, vehicleId, code, status, readAt, session, origin)
         }
-        reads.update { it + TroubleCodeRead(session, vehicleId, readAt, origin, recorded) }
+        reads.update { it + TroubleCodeRead(session, vehicleId, readAt, origin, recorded, pendingStatus, permanentStatus) }
     }
+
+    override fun latestReadiness(vehicleId: String): Flow<ReadinessSnapshot?> =
+        snapshots.map { all -> all.filter { it.vehicleId == vehicleId }.maxByOrNull { it.readAt } }
+
+    override suspend fun recordReadiness(snapshot: ReadinessSnapshot) = snapshots.update { it + snapshot }
 
     override fun sensorHistory(vehicleId: String, limit: Int) =
         readings.map { all -> all.filter { it.vehicleId == vehicleId }.sortedByDescending { it.recordedAt }.take(limit) }

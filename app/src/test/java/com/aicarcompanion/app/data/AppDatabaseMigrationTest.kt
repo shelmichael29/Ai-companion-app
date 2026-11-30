@@ -8,6 +8,16 @@ import com.aicarcompanion.app.data.local.DashboardDao
 import com.aicarcompanion.app.data.local.DashboardGaugeEntity
 import com.aicarcompanion.app.data.local.DashboardLayoutEntity
 import com.aicarcompanion.app.data.local.MIGRATION_1_2
+import com.aicarcompanion.app.data.local.MIGRATION_2_3
+import com.aicarcompanion.app.data.local.RoomHistoryRepository
+import com.aicarcompanion.app.diagnostics.obd.Monitor
+import com.aicarcompanion.app.diagnostics.obd.MonitorState
+import com.aicarcompanion.app.diagnostics.obd.IgnitionType
+import com.aicarcompanion.app.domain.model.CodeSetStatus
+import com.aicarcompanion.app.domain.model.DataOrigin
+import com.aicarcompanion.app.domain.model.DtcStatus
+import com.aicarcompanion.app.domain.model.ReadinessSnapshot
+import java.time.Instant
 import com.aicarcompanion.app.data.local.RoomDashboardRepository
 import com.aicarcompanion.app.domain.livedata.DashboardLayout
 import com.aicarcompanion.app.domain.livedata.GaugeSize
@@ -32,9 +42,10 @@ import org.robolectric.annotation.Config
 import java.io.File
 
 /**
- * Builds a real version-1 database from the committed v1 schema (app/schemas/.../1.json), opens it
- * with Room at version 2 through [MIGRATION_1_2], and checks Room's own schema validation passes
- * and old data survives. No destructive fallback exists, so a wrong migration fails here.
+ * Builds a real version-1 (or version-2) database from the committed schema (app/schemas/.../N.json),
+ * opens it with Room at the current version through [MIGRATION_1_2] and [MIGRATION_2_3], and checks
+ * Room's own schema validation passes and old data survives. No destructive fallback exists, so a
+ * wrong migration fails here.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [35])
@@ -51,8 +62,10 @@ class AppDatabaseMigrationTest {
         return File(dir, "$version.json").also { assertTrue("missing ${it.path}", it.exists()) }
     }
 
-    private fun createV1() {
-        val json = JSONObject(schemaFile(1).readText()).getJSONObject("database")
+    private fun createV1() = createFromSchema(1)
+
+    private fun createFromSchema(version: Int) {
+        val json = JSONObject(schemaFile(version).readText()).getJSONObject("database")
         val raw = SQLiteDatabase.openOrCreateDatabase(context.getDatabasePath(name), null)
         raw.execSQL("PRAGMA foreign_keys=OFF")
         val entities = json.getJSONArray("entities")
@@ -71,12 +84,24 @@ class AppDatabaseMigrationTest {
                 "userConfirmed, updatedAtMillis) VALUES ('bmw', 2011, 'BMW', '528i', NULL, 3.0, 6, 'INLINE', 'GASOLINE', 'NATURAL', " +
                 "'N52B30', NULL, NULL, NULL, NULL, 98000, NULL, 'USER', NULL, 1, 1)",
         )
-        raw.version = 1
+        raw.version = version
+        raw.close()
+    }
+
+    /** A real v2 database as an installed v0.13.0 would hold it: a vehicle plus one saved code read. */
+    private fun createV2WithCodeRead() {
+        createFromSchema(2)
+        val raw = SQLiteDatabase.openDatabase(context.getDatabasePath(name).path, null, SQLiteDatabase.OPEN_READWRITE)
+        raw.execSQL("INSERT INTO dtc_reads (sessionId, vehicleId, readAtMillis, origin) VALUES ('s1', 'bmw', 1000, 'OBD_BLUETOOTH')")
+        raw.execSQL(
+            "INSERT INTO dtc_records (vehicleId, readSessionId, code, status, readAtMillis, origin) " +
+                "VALUES ('bmw', 's1', 'P0171', 'STORED', 1000, 'OBD_BLUETOOTH')",
+        )
         raw.close()
     }
 
     private fun openV2(): AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, name)
-        .addMigrations(MIGRATION_1_2).allowMainThreadQueries().build().also { db = it }
+        .addMigrations(MIGRATION_1_2, MIGRATION_2_3).allowMainThreadQueries().build().also { db = it }
 
     @Test fun `v2 schema file is committed and has the dashboard tables`() {
         val tables = JSONObject(schemaFile(2).readText()).getJSONObject("database").getJSONArray("entities")
@@ -146,5 +171,51 @@ class AppDatabaseMigrationTest {
         assertTrue(repo.layouts("bmw").first().isEmpty())
         assertNull(repo.activeLayoutId("bmw").first())
         assertFalse(repo.layouts("other").first().any())
+    }
+
+    @Test fun `v3 schema file is committed with the new columns and table`() {
+        val entities = JSONObject(schemaFile(3).readText()).getJSONObject("database").getJSONArray("entities")
+        val byName = (0 until entities.length()).associate { entities.getJSONObject(it).getString("tableName") to entities.getJSONObject(it) }
+        assertTrue("readiness_snapshots" in byName)
+        val columns = byName.getValue("dtc_reads").getJSONArray("fields").let { f -> (0 until f.length()).map { f.getJSONObject(it) } }
+        listOf("pendingStatus", "permanentStatus").forEach { c ->
+            assertFalse("$c must be nullable so old rows mean unknown", columns.single { it.getString("columnName") == c }.optBoolean("notNull", false))
+        }
+    }
+
+    @Test fun `a v2 database migrates to v3 keeping every old row and leaving the new statuses unknown`() = runBlocking {
+        createV2WithCodeRead()
+        val database = openV2()
+        assertEquals(listOf("bmw"), database.vehicleDao().observeAll().first().map { it.id })
+        val repo = RoomHistoryRepository(database.serviceRecordDao(), database.diagnosticHistoryDao())
+        val read = repo.latestTroubleCodeRead("bmw").first()!!
+        assertEquals("s1", read.sessionId)
+        assertEquals(listOf("P0171" to DtcStatus.STORED), read.codes.map { it.code to it.status })
+        assertNull("an old read has no pending outcome: unknown, not zero", read.pendingStatus)
+        assertNull("an old read has no permanent outcome: unknown, not zero", read.permanentStatus)
+        assertNull(repo.latestReadiness("bmw").first())
+    }
+
+    @Test fun `after migrating, statuses and readiness snapshots round trip and cascade with the vehicle`() = runBlocking {
+        createV2WithCodeRead()
+        val database = openV2()
+        val repo = RoomHistoryRepository(database.serviceRecordDao(), database.diagnosticHistoryDao())
+        repo.recordTroubleCodes(
+            "bmw", listOf("P0420" to DtcStatus.STORED), DataOrigin.OBD_BLUETOOTH, Instant.ofEpochMilli(2000),
+            pendingStatus = CodeSetStatus.FAILED, permanentStatus = CodeSetStatus.UNSUPPORTED,
+        )
+        val read = repo.latestTroubleCodeRead("bmw").first()!!
+        assertEquals(CodeSetStatus.FAILED, read.pendingStatus)
+        assertEquals(CodeSetStatus.UNSUPPORTED, read.permanentStatus)
+
+        val snapshot = ReadinessSnapshot(
+            "bmw", Instant.ofEpochMilli(2000), milOn = true, dtcCount = 2, ignition = IgnitionType.SPARK,
+            monitors = mapOf(Monitor.CATALYST to MonitorState.COMPLETE, Monitor.EVAP to MonitorState.INCOMPLETE, Monitor.EGR_VVT to MonitorState.NOT_SUPPORTED),
+            driveCycle = mapOf(Monitor.CATALYST to MonitorState.INCOMPLETE),
+        )
+        repo.recordReadiness(snapshot)
+        assertEquals(snapshot, repo.latestReadiness("bmw").first())
+        database.vehicleDao().delete("bmw")
+        assertNull(repo.latestReadiness("bmw").first())
     }
 }

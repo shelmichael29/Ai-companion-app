@@ -9,7 +9,9 @@ import com.aicarcompanion.app.domain.livedata.PidSample
 import com.aicarcompanion.app.domain.model.DataOrigin
 import com.aicarcompanion.app.domain.model.DiagnosticObservation
 import com.aicarcompanion.app.domain.model.ObservationKind
+import com.aicarcompanion.app.domain.model.CodeSetStatus
 import com.aicarcompanion.app.domain.model.DtcStatus
+import com.aicarcompanion.app.domain.model.ReadinessSnapshot
 import com.aicarcompanion.app.domain.model.SensorReading
 import com.aicarcompanion.app.domain.repository.VehicleHistoryRepository
 import kotlinx.coroutines.CancellationException
@@ -182,6 +184,9 @@ class ObdManager(
     }
 
     private suspend fun open(device: AdapterDevice) {
+        // A new link never inherits a code read or an outstanding confirmation from an earlier one.
+        _codeReadSession.value = null
+        writeGate.revoke()
         val cfg = config()
         trafficLog.enabled = cfg.communicationLog
         phase(device, ConnectPhase.OPENING_LINK)
@@ -521,20 +526,62 @@ class ObdManager(
         if (_state.value !is ObdConnectionState.Connected) return CodeReadResult.NotConnected
         if (!vehicleResponding()) return CodeReadResult.NoResponse("the vehicle isn't responding. Is the ignition on?")
         val isCan = probe?.isCan
+        val readLink = session // the read only counts if this very link is still up when it ends
         val stored = guarded { it.execute("03", 5_000) }?.let { Elm327ResponseParser.decodeTroubleCodes(it, isCan) }
         recordVehicleAnswer(stored != null)
         if (stored == null) {
             _codeReadSession.value = null // state unknown: Clear codes needs a fresh successful read
             return CodeReadResult.NoResponse("the vehicle didn't return its stored codes.")
         }
-        val pending = guarded { it.execute("07", 5_000) }?.let { Elm327ResponseParser.decodeTroubleCodes(it, isCan) }.orEmpty()
-        val codes = stored.map { it to DtcStatus.STORED } + (pending - stored.toSet()).map { it to DtcStatus.PENDING }
+        // What counts as a successful read for the Clear-codes gate is decided above and only there:
+        // Mode 03 (stored codes) must have been answered. Mode 07 and 0A are reported honestly
+        // (read, unsupported, failed) but never make a read "successful" or "failed" by themselves.
+        val pending = Elm327ResponseParser.decodeCodeSet(guarded { it.execute("07", 5_000) }, 0x07, isCan)
+        // Mode 0A exists only on CAN. On a known older bus it is not sent at all.
+        val permanent = if (isCan == false) CodeSetRead.Unsupported else Elm327ResponseParser.decodeCodeSet(guarded { it.execute("0A", 5_000) }, 0x0A, isCan)
+        val pendingCodes = (pending as? CodeSetRead.Read)?.codes.orEmpty()
+        val permanentCodes = (permanent as? CodeSetRead.Read)?.codes.orEmpty()
+        val codes = stored.map { it to DtcStatus.STORED } +
+            (pendingCodes - stored.toSet()).map { it to DtcStatus.PENDING } +
+            permanentCodes.map { it to DtcStatus.PERMANENT }
         val at = now()
-        history.recordTroubleCodes(vehicleId, codes, DataOrigin.OBD_BLUETOOTH, at)
+        history.recordTroubleCodes(vehicleId, codes, DataOrigin.OBD_BLUETOOTH, at, pending.status(), permanent.status())
         val read = history.latestTroubleCodeRead(vehicleId).first()
             ?: return CodeReadResult.NoResponse("the read couldn't be saved.")
-        _codeReadSession.value = CodeReadSession(vehicleId, read.sessionId, read.readAt)
+        _codeReadSession.value = if (session != null && session === readLink && _state.value is ObdConnectionState.Connected) {
+            CodeReadSession(vehicleId, read.sessionId, read.readAt)
+        } else {
+            null // the link dropped during the read: it can't authorize a clear after a reconnect
+        }
+        readReadiness(vehicleId, at)
         return CodeReadResult.Read(read)
+    }
+
+    private fun CodeSetRead.status() = when (this) {
+        is CodeSetRead.Read -> CodeSetStatus.READ
+        CodeSetRead.Unsupported -> CodeSetStatus.UNSUPPORTED
+        is CodeSetRead.Failed -> CodeSetStatus.FAILED
+    }
+
+    /**
+     * Mode 01 PID 01 (check-engine light, count, monitors) and, only when the car lists it, PID 41
+     * (this drive cycle). Read-only and best effort: a failure saves nothing, so the app shows
+     * "Not read" instead of a guess, and it never changes the outcome of the code read.
+     */
+    private suspend fun readReadiness(vehicleId: String, at: java.time.Instant) {
+        val raw = guarded { it.execute("0101") } ?: return
+        val messages = (Elm327ResponseParser.messages(raw) as? Elm327ResponseParser.Result.Messages)?.messages ?: return
+        val status = ReadinessDecoder.decodeStatus(messages) ?: return
+        val cycle = if (0x41 in _supported.value) {
+            guarded { it.execute("0141") }
+                ?.let { (Elm327ResponseParser.messages(it) as? Elm327ResponseParser.Result.Messages)?.messages }
+                ?.let(ReadinessDecoder::decodeDriveCycle)
+        } else {
+            null
+        }
+        history.recordReadiness(
+            ReadinessSnapshot(vehicleId, at, status.milOn, status.dtcCount, status.ignition, status.monitors, cycle?.monitors),
+        )
     }
 
     // ---- Clear codes (Mode 04): the only vehicle-modifying path; see VehicleWriteGate ----------

@@ -170,6 +170,6 @@ enum class ExtraTool(val title: String, val description: String, val available: 
     SAMPLE_DATA("Sample data", "Try the app with labeled example readings. Settings → Data.", available = true),
     FUEL_LOG("Fuel log", "Track fill-ups and fuel economy.", available = false),
     WORK_MILEAGE("Work mileage and tax records", "Separate business trips for your records.", available = false),
-    EMISSIONS_READINESS("Emissions readiness", "Check whether your car's emissions monitors are ready.", available = false),
+    EMISSIONS_READINESS("Emissions readiness", "Check whether your car's emissions monitors are ready.", available = true),
     DRIVE_CYCLE("Drive cycle assistant", "Guidance for completing emissions monitors.", available = false),
 }

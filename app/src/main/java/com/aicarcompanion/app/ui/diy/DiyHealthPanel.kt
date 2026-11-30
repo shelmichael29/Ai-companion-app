@@ -29,21 +29,29 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.aicarcompanion.app.domain.model.DiagnosticTroubleCode
 import com.aicarcompanion.app.domain.model.DtcStatus
+import com.aicarcompanion.app.domain.model.ReadinessSnapshot
+import com.aicarcompanion.app.domain.model.TroubleCodeRead
 import com.aicarcompanion.app.ui.design.PenelopeIcons
 import com.aicarcompanion.app.ui.home.CodeCounts
 import com.aicarcompanion.app.ui.home.HealthTone
 import com.aicarcompanion.app.ui.home.HomeUiState
 import com.aicarcompanion.app.ui.home.codeCounts
+import com.aicarcompanion.app.ui.home.codeSetCell
+import com.aicarcompanion.app.ui.home.milCell
 import com.aicarcompanion.app.ui.home.everydayHealth
 
 const val DIY_HEALTH_TAG = "diy_health"
 private const val MAX_CODE_ROWS = 3
 
-/** "Codes: 1 stored, 1 pending, 0 permanent" (read aloud by TalkBack). */
-internal fun spokenCounts(c: CodeCounts) = "Codes: ${c.stored} stored, ${c.pending} pending, ${c.permanent} permanent"
+/** "Codes: 1 stored. Pending: 1. Permanent: not supported." (read aloud by TalkBack). */
+internal fun spokenCounts(stored: Int, pending: String, permanent: String) =
+    "Codes: $stored stored. Pending: ${pending.lowercase()}. Permanent: ${permanent.lowercase()}."
+
+/** "Check engine light: on, as reported by the car" or "...: not read yet". */
+internal fun spokenMil(mil: String) = if (mil == "Not read") "Check engine light: not read yet" else "Check engine light: ${mil.lowercase()}, as reported by the car"
 
 /**
- * Vehicle health in technical words: the check-engine likelihood, stored, pending and permanent
+ * Vehicle health in technical words: the check-engine light as the car reports it, stored, pending and permanent
  * counts, and the first few codes. Nothing is said about codes until they have been read; sample
  * data is labeled. "Pending" is the code state a driver may know as "active".
  */
@@ -70,7 +78,7 @@ fun DiyHealthPanel(
             DiyStatusTag(health.headline, color, icon)
         }
         if (health.sample) DiyStatusTag("Sample data", k.warn, PenelopeIcons.Info)
-        CountsStrip(counts, read)
+        CountsStrip(counts, read, ui.lastRead, ui.readiness)
         Text(
             health.updated ?: "Codes not read yet",
             style = MaterialTheme.typography.labelMedium,
@@ -89,17 +97,20 @@ fun DiyHealthPanel(
  * dividers (two by two at larger font sizes, so no label is cut).
  */
 @Composable
-private fun CountsStrip(c: CodeCounts, read: Boolean) {
+private fun CountsStrip(c: CodeCounts, read: Boolean, lastRead: TroubleCodeRead?, readiness: ReadinessSnapshot?) {
     val k = diyTokens()
-    val mil = if (!read) "Not read" else if (c.milLikely) "Likely on" else "Likely off"
-    val milSpoken = if (!read) "Check engine light: not read yet" else "Check engine light: ${mil.lowercase()}"
+    // The light is only what the car reported in Mode 01 PID 01; it is never worked out from the code counts.
+    val mil = milCell(readiness, lastRead)
+    val milSpoken = spokenMil(mil)
+    val pending = codeSetCell(lastRead?.pendingStatus, c.pending)
+    val permanent = codeSetCell(lastRead?.permanentStatus, c.permanent)
     val cells: List<Pair<String, String>> = listOf(
         "Check engine" to mil,
         "Stored" to if (read) c.stored.toString() else "—",
-        "Pending" to if (read) c.pending.toString() else "—",
-        "Permanent" to if (read) c.permanent.toString() else "—",
+        "Pending" to if (read) pending else "—",
+        "Permanent" to if (read) permanent else "—",
     )
-    val spokenAll = if (read) spokenCounts(c) else "Codes: not read yet"
+    val spokenAll = if (read) spokenCounts(c.stored, pending, permanent) else "Codes: not read yet"
     BoxWithConstraints(Modifier.fillMaxWidth()) {
     val compact = LocalDensity.current.fontScale <= 1.15f && maxWidth >= 340.dp
     Column(

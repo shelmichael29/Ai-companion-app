@@ -14,7 +14,7 @@ The first and only vehicle-modifying command in Penelope. Owner decision 2026-11
   4. a valid token for that vehicle and read;
   5. engine off: if the car reports PID 010C, it must be 0 rpm (running or unreadable rpm is refused). Engine off with ignition on is also recommended in the prompt, since OBD can't prove it.
   Only one clear runs at a time.
-- **After sending:** the answer is interpreted (positive `44` only), codes are re-read (03/07), the read goes to history, and a note ("cleared by you", codes before and after) is saved as a history observation. The UI says "Codes cleared" only for a positive answer; if codes remain it says so; a negative or missing answer says nothing was (or may not have been) cleared.
+- **After sending:** the answer is interpreted (positive `44` only), codes are re-read (03/07/0A, plus 0101/0141 for the readiness snapshot), the read goes to history, and a note ("cleared by you", codes before and after) is saved as a history observation. The UI says "Codes cleared" only for a positive answer; if codes remain it says so; a negative or missing answer says nothing was (or may not have been) cleared.
 - **Log:** `Clear codes sent` / `Clear codes result` / `Clear codes refused` go to the redacted connection log with counts only (no VIN, no vehicle id, no codes).
 - **Tests** use `FakeElmAdapter` only. No automated test ever talks to a real car.
 

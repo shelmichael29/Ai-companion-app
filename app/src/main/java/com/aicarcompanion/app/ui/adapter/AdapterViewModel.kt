@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aicarcompanion.app.assistant.conversation.CodeReadResult
+import com.aicarcompanion.app.ui.results.unreadSets
 import com.aicarcompanion.app.assistant.conversation.DiagnosticCommandHandler
 import com.aicarcompanion.app.data.local.SettingsStore
 import com.aicarcompanion.app.diagnostics.bluetooth.BluetoothAvailability
@@ -106,8 +107,8 @@ class AdapterViewModel(
             }
             busy = true
             message = when (val r = commands.readTroubleCodes(vehicleId)) {
-                is CodeReadResult.Read -> if (r.read.codes.isEmpty()) "No trouble codes reported. Saved to history." else
-                    "Found ${r.read.codes.size} code(s): ${r.read.codes.joinToString { "${it.code} (${it.status.label.lowercase()})" }}. Saved to history."
+                is CodeReadResult.Read -> if (r.read.codes.isEmpty()) "No trouble codes reported.${unreadSets(r.read)} Saved to history." else
+                    "Found ${r.read.codes.size} code(s): ${r.read.codes.joinToString { "${it.code} (${it.status.label.lowercase()})" }}.${unreadSets(r.read)} Saved to history."
                 CodeReadResult.NotConnected -> "Not connected."
                 is CodeReadResult.NoResponse -> "Couldn't read codes: ${r.reason}"
             }

@@ -23,6 +23,10 @@ import java.time.LocalDate
 internal inline fun <reified E : Enum<E>> enumOr(name: String, fallback: E): E =
     enumValues<E>().firstOrNull { it.name == name } ?: fallback
 
+/** Null stays null: an unknown stored value is never turned into a guess. */
+internal inline fun <reified E : Enum<E>> enumOrNull(name: String?): E? =
+    name?.let { n -> enumValues<E>().firstOrNull { it.name == n } }
+
 fun Vehicle.toEntity(nowMillis: Long) = VehicleEntity(
     id = id, year = year, make = make, model = model, trim = trim,
     displacementLiters = engine.displacementLiters, cylinders = engine.cylinders,

@@ -10,6 +10,7 @@ import com.aicarcompanion.app.domain.model.DataOrigin
 import com.aicarcompanion.app.domain.model.DiagnosticTroubleCode
 import com.aicarcompanion.app.domain.model.DtcSeverity
 import com.aicarcompanion.app.domain.model.MaintenanceRecord
+import com.aicarcompanion.app.domain.model.ReadinessSnapshot
 import com.aicarcompanion.app.domain.model.SensorReading
 import com.aicarcompanion.app.domain.model.TroubleCodeRead
 import com.aicarcompanion.app.domain.model.Vehicle
@@ -42,6 +43,8 @@ data class HomeUiState(
     val readings: List<SensorReading> = emptyList(),
     /** Most recent service record, for the DIY maintenance summary. */
     val lastService: MaintenanceRecord? = null,
+    /** The latest check-engine light and monitor status read from the car; null if never read. */
+    val readiness: ReadinessSnapshot? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -64,8 +67,8 @@ class HomeViewModel(
             val readings = level.map { it == ExplanationLevel.ADVANCED }.distinctUntilChanged().flatMapLatest { full ->
                 if (full) diagnostics.sensorReadings(id) else diagnostics.connectionHeartbeat(id)
             }
-            val extras = combine(readings, maintenance.history(id)) { r, m ->
-                r to m.maxByOrNull { it.date }
+            val extras = combine(readings, maintenance.history(id), history.latestReadiness(id)) { r, m, ready ->
+                Triple(r, m.maxByOrNull { it.date }, ready)
             }
             combine(
                 vehicles.vehicles,
@@ -74,7 +77,7 @@ class HomeViewModel(
                 history.latestTroubleCodeRead(id),
                 combine(obd.state, extras) { o, e -> o to e },
             ) { all, v, codes, read, (o, e) ->
-                HomeUiState(v, all, o, codes, read, loaded = true, readings = e.first, lastService = e.second)
+                HomeUiState(v, all, o, codes, read, loaded = true, readings = e.first, lastService = e.second, readiness = e.third)
             }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
@@ -101,8 +104,9 @@ fun healthSummary(codes: List<DiagnosticTroubleCode>, lastRead: TroubleCodeRead?
     return when {
         codes.isNotEmpty() -> {
             val important = codes.any { it.severity == DtcSeverity.SEVERE }
+            val distinct = codes.distinctBy { it.code }.size
             HealthSummary(
-                if (codes.size == 1) "1 thing to look at" else "${codes.size} things to look at",
+                if (distinct == 1) "1 thing to look at" else "$distinct things to look at",
                 (if (important) "One needs attention soon. " else "") + if (sample) "Sample data, not from your car." else "Tap to see what it means.",
                 hasIssues = true,
             )
