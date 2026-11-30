@@ -5,7 +5,11 @@ import com.aicarcompanion.app.data.vehicledb.ResponseCache
 import com.aicarcompanion.app.domain.model.DataOrigin
 import com.aicarcompanion.app.domain.model.DiagnosticObservation
 import com.aicarcompanion.app.domain.model.DtcStatus
+import com.aicarcompanion.app.diagnostics.obd.IgnitionType
+import com.aicarcompanion.app.diagnostics.obd.ReadinessDecoder
+import com.aicarcompanion.app.domain.model.CodeSetStatus
 import com.aicarcompanion.app.domain.model.MaintenanceRecord
+import com.aicarcompanion.app.domain.model.ReadinessSnapshot
 import com.aicarcompanion.app.domain.model.MileageEntry
 import com.aicarcompanion.app.domain.model.RecordedSensorReading
 import com.aicarcompanion.app.domain.model.TroubleCodeRead
@@ -80,6 +84,8 @@ class RoomHistoryRepository(
                         readAt = Instant.ofEpochMilli(read.readAtMillis),
                         origin = enumOr(read.origin, DataOrigin.USER_ENTERED),
                         codes = codes.map { it.toDomain() },
+                        pendingStatus = enumOrNull<CodeSetStatus>(read.pendingStatus),
+                        permanentStatus = enumOrNull<CodeSetStatus>(read.permanentStatus),
                     )
                 }
             }
@@ -93,16 +99,45 @@ class RoomHistoryRepository(
         codes: List<Pair<String, DtcStatus>>,
         origin: DataOrigin,
         readAt: Instant,
+        pendingStatus: CodeSetStatus?,
+        permanentStatus: CodeSetStatus?,
     ) {
         val session = UUID.randomUUID().toString()
         val millis = readAt.toEpochMilli()
         dao.insertReadWithCodes(
-            TroubleCodeReadEntity(session, vehicleId, millis, origin.name),
+            TroubleCodeReadEntity(session, vehicleId, millis, origin.name, pendingStatus?.name, permanentStatus?.name),
             codes.distinct().map { (code, status) ->
                 TroubleCodeEntity(0, vehicleId, session, code, status.name, millis, origin.name)
             },
         )
     }
+
+    override fun latestReadiness(vehicleId: String): Flow<ReadinessSnapshot?> =
+        dao.observeLatestReadiness(vehicleId).map { e ->
+            e?.let {
+                ReadinessSnapshot(
+                    vehicleId = it.vehicleId,
+                    readAt = Instant.ofEpochMilli(it.readAtMillis),
+                    milOn = it.milOn,
+                    dtcCount = it.dtcCount,
+                    ignition = enumOr(it.ignition, IgnitionType.SPARK),
+                    monitors = ReadinessDecoder.decodeStored(it.monitors),
+                    driveCycle = it.driveCycle?.let(ReadinessDecoder::decodeStored),
+                )
+            }
+        }
+
+    override suspend fun recordReadiness(snapshot: ReadinessSnapshot) = dao.insertReadiness(
+        ReadinessSnapshotEntity(
+            vehicleId = snapshot.vehicleId,
+            readAtMillis = snapshot.readAt.toEpochMilli(),
+            milOn = snapshot.milOn,
+            dtcCount = snapshot.dtcCount,
+            ignition = snapshot.ignition.name,
+            monitors = ReadinessDecoder.encode(snapshot.monitors),
+            driveCycle = snapshot.driveCycle?.let(ReadinessDecoder::encode),
+        ),
+    )
 
     override fun sensorHistory(vehicleId: String, limit: Int) =
         dao.observeSensorReadings(vehicleId, limit).map { list -> list.map { it.toDomain() } }

@@ -3,10 +3,12 @@ package com.aicarcompanion.app.ui.home
 import androidx.compose.runtime.Composable
 import com.aicarcompanion.app.dashboard.DashboardItem
 import com.aicarcompanion.app.diagnostics.obd.ObdPid
+import com.aicarcompanion.app.domain.model.CodeSetStatus
 import com.aicarcompanion.app.domain.model.DataOrigin
 import com.aicarcompanion.app.domain.model.DiagnosticTroubleCode
 import com.aicarcompanion.app.domain.model.DtcStatus
 import com.aicarcompanion.app.domain.model.EngineLayout
+import com.aicarcompanion.app.domain.model.ReadinessSnapshot
 import com.aicarcompanion.app.domain.model.SensorReading
 import com.aicarcompanion.app.domain.model.Vehicle
 import com.aicarcompanion.app.ui.navigation.LiveDataStatus
@@ -70,8 +72,29 @@ internal fun spokenReading(r: SensorReading): String =
 
 /** Counts of stored, pending and permanent codes. */
 internal data class CodeCounts(val stored: Int, val pending: Int, val permanent: Int) {
-    /** A stored or permanent code is what turns the check-engine light on; pending alone does not. */
+    /**
+     * A guess from the counts, kept only for the legacy Advanced strip that is deleted with that
+     * dashboard. The DIY screens never use it: they show the light the car reports (PID 01).
+     */
     val milLikely: Boolean get() = stored > 0 || permanent > 0
+}
+
+/**
+ * What a Pending or Permanent cell says. A number appears only when that set was really read; an
+ * unknown status with no codes listed is "Not read", never 0.
+ */
+internal fun codeSetCell(status: CodeSetStatus?, count: Int): String = when (status) {
+    CodeSetStatus.READ -> count.toString()
+    CodeSetStatus.UNSUPPORTED -> "Not supported"
+    CodeSetStatus.FAILED -> "Couldn't read"
+    null -> if (count > 0) count.toString() else "Not read"
+}
+
+/** The check-engine light exactly as the car reported it (Mode 01 PID 01), or "Not read". Never inferred. */
+internal fun milCell(readiness: ReadinessSnapshot?): String = when {
+    readiness == null -> "Not read"
+    readiness.milOn -> "On"
+    else -> "Off"
 }
 
 internal fun codeCounts(codes: List<DiagnosticTroubleCode>) = CodeCounts(

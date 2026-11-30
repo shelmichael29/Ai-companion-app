@@ -1,6 +1,7 @@
 package com.aicarcompanion.app.ui.home
 
 import com.aicarcompanion.app.diagnostics.obd.ObdConnectionState
+import com.aicarcompanion.app.domain.model.CodeSetStatus
 import com.aicarcompanion.app.domain.model.DataOrigin
 import com.aicarcompanion.app.domain.model.DiagnosticTroubleCode
 import com.aicarcompanion.app.domain.model.DtcSeverity
@@ -63,7 +64,9 @@ fun everydayHealth(
         )
         codes.isNotEmpty() -> {
             val urgent = codes.any { it.severity == DtcSeverity.SEVERE }
-            val count = if (codes.size == 1) "1 warning code" else "${codes.size} warning codes"
+            // A permanent code that is also stored is one fault, not two.
+            val distinct = codes.distinctBy { it.code }.size
+            val count = if (distinct == 1) "1 warning code" else "$distinct warning codes"
             EverydayHealth(
                 headline = if (urgent) "Needs attention soon" else "Needs attention",
                 detail = (if (sample) "Sample data, not from your car. " else "") +
@@ -79,7 +82,7 @@ fun everydayHealth(
         lastRead != null -> EverydayHealth(
             headline = "All clear",
             detail = (if (sample) "Sample data, not from your car. " else "") +
-                "No warning codes the last time I checked." + if (connected) "" else " Connect your adapter for a fresh check.",
+                "No warning codes the last time I checked." + unreadNote(lastRead) + if (connected) "" else " Connect your adapter for a fresh check.",
             tone = HealthTone.GOOD, codes = emptyList(), updated = updated,
             actionLabel = checkLabel, action = checkAction, sample = sample,
         )
@@ -101,6 +104,12 @@ fun everydayHealth(
             HealthTone.UNKNOWN, emptyList(), null, checkLabel, checkAction, sample = false,
         )
     }
+}
+
+/** Plain words when the pending or permanent codes could not be read, so "All clear" never hides that. */
+private fun unreadNote(read: TroubleCodeRead): String {
+    val failed = read.pendingStatus == CodeSetStatus.FAILED || read.permanentStatus == CodeSetStatus.FAILED
+    return if (failed) " Some codes couldn't be read this time." else ""
 }
 
 private fun checked(at: Instant, zone: ZoneId): String = CHECKED_FORMAT.format(at.atZone(zone))

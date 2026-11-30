@@ -134,6 +134,29 @@ object Elm327ResponseParser {
     }
 
     /**
+     * Classifies the answer to Mode 07 (pending, [mode] 0x07) or Mode 0A (permanent, [mode] 0x0A).
+     * [raw] null means no answer arrived in time. Unlike [decodeTroubleCodes] this never turns a
+     * failure into an empty list: "?" is [CodeSetRead.Unsupported], a timeout or bus error is
+     * [CodeSetRead.Failed]. "NO DATA" is an empty read for Mode 07 (the car answered it has nothing
+     * to report, as before) but [CodeSetRead.Unsupported] for Mode 0A, where many ECUs stay silent.
+     */
+    fun decodeCodeSet(raw: String?, mode: Int, isCan: Boolean? = null): CodeSetRead {
+        if (raw == null) return CodeSetRead.Failed(CodeSetFailure.NO_ANSWER)
+        when (val r = messages(raw)) {
+            is Result.Status -> return when (val status = r.response) {
+                ObdResponse.NoData -> if (mode == 0x0A) CodeSetRead.Unsupported else CodeSetRead.Read(emptyList())
+                is ObdResponse.Error -> if (status.message.trim() == "?") CodeSetRead.Unsupported else CodeSetRead.Failed(CodeSetFailure.ADAPTER_ERROR)
+                is ObdResponse.Data -> CodeSetRead.Failed(CodeSetFailure.UNEXPECTED)
+            }
+            is Result.Messages -> if (r.messages.none { it.isNotEmpty() && it[0] == 0x40 + mode }) {
+                return CodeSetRead.Failed(CodeSetFailure.UNEXPECTED)
+            }
+        }
+        val codes = decodeTroubleCodes(raw, isCan) ?: return CodeSetRead.Failed(CodeSetFailure.UNEXPECTED)
+        return CodeSetRead.Read(codes)
+    }
+
+    /**
      * Decodes a "PIDs supported" response (01 00 / 01 20 / 01 40 …), OR-ing all ECUs.
      * Returns the set of supported PID numbers.
      */

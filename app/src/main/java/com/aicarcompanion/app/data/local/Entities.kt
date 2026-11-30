@@ -60,6 +60,10 @@ data class TroubleCodeReadEntity(
     val vehicleId: String,
     val readAtMillis: Long,
     val origin: String,
+    /** CodeSetStatus name for the Mode 07 read; null = unknown (older rows). */
+    val pendingStatus: String? = null,
+    /** CodeSetStatus name for the Mode 0A read; null = unknown (older rows). */
+    val permanentStatus: String? = null,
 )
 
 @Entity(
@@ -78,6 +82,25 @@ data class TroubleCodeEntity(
     val status: String,
     val readAtMillis: Long,
     val origin: String,
+)
+
+@Entity(
+    tableName = "readiness_snapshots",
+    foreignKeys = [ForeignKey(VehicleEntity::class, ["id"], [VEHICLE_FK], onDelete = ForeignKey.CASCADE)],
+    indices = [Index(VEHICLE_FK)],
+)
+data class ReadinessSnapshotEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val vehicleId: String,
+    val readAtMillis: Long,
+    val milOn: Boolean,
+    val dtcCount: Int,
+    /** IgnitionType name. */
+    val ignition: String,
+    /** ReadinessDecoder.encode text for PID 01. */
+    val monitors: String,
+    /** ReadinessDecoder.encode text for PID 41, or null when the car doesn't list it. */
+    val driveCycle: String? = null,
 )
 
 @Entity(

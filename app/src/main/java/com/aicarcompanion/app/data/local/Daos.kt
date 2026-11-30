@@ -61,6 +61,12 @@ interface DiagnosticHistoryDao {
         if (codes.isNotEmpty()) insertCodes(codes)
     }
 
+    @Query("SELECT * FROM readiness_snapshots WHERE vehicleId = :vehicleId ORDER BY readAtMillis DESC, id DESC LIMIT 1")
+    fun observeLatestReadiness(vehicleId: String): Flow<ReadinessSnapshotEntity?>
+
+    @Insert
+    suspend fun insertReadiness(snapshot: ReadinessSnapshotEntity)
+
     @Query("SELECT * FROM sensor_readings WHERE vehicleId = :vehicleId ORDER BY recordedAtMillis DESC LIMIT :limit")
     fun observeSensorReadings(vehicleId: String, limit: Int): Flow<List<SensorReadingEntity>>
 

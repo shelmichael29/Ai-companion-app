@@ -7,6 +7,8 @@ import com.aicarcompanion.app.domain.model.DtcStatus
 import com.aicarcompanion.app.domain.model.MaintenanceRecord
 import com.aicarcompanion.app.domain.model.MileageEntry
 import com.aicarcompanion.app.domain.model.RecordedSensorReading
+import com.aicarcompanion.app.domain.model.CodeSetStatus
+import com.aicarcompanion.app.domain.model.ReadinessSnapshot
 import com.aicarcompanion.app.domain.model.RecordedTroubleCode
 import com.aicarcompanion.app.domain.model.SensorReading
 import com.aicarcompanion.app.domain.model.TroubleCodeRead
@@ -63,7 +65,14 @@ interface VehicleHistoryRepository {
         codes: List<Pair<String, DtcStatus>>,
         origin: DataOrigin,
         readAt: Instant,
+        /** Outcome of the Mode 07 / Mode 0A reads; null when not attempted (e.g. entered by hand). */
+        pendingStatus: CodeSetStatus? = null,
+        permanentStatus: CodeSetStatus? = null,
     )
+
+    /** The most recent check-engine / readiness read, or null if it was never read. */
+    fun latestReadiness(vehicleId: String): Flow<ReadinessSnapshot?>
+    suspend fun recordReadiness(snapshot: ReadinessSnapshot)
 
     fun sensorHistory(vehicleId: String, limit: Int = 200): Flow<List<RecordedSensorReading>>
     suspend fun recordSensorReadings(readings: List<RecordedSensorReading>)

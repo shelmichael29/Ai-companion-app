@@ -27,3 +27,23 @@ val MIGRATION_1_2: Migration = object : Migration(1, 2) {
         )
     }
 }
+
+/**
+ * v2 -> v3: honest diagnostics. Adds two nullable columns to `dtc_reads` (how the pending and
+ * permanent reads ended; old rows stay NULL, meaning unknown) and the `readiness_snapshots` table.
+ * Nothing is dropped, rewritten or recreated, so every existing vehicle, code and note survives.
+ * The SQL is copied from the exported schema (app/schemas/.../3.json).
+ */
+val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `dtc_reads` ADD COLUMN `pendingStatus` TEXT")
+        db.execSQL("ALTER TABLE `dtc_reads` ADD COLUMN `permanentStatus` TEXT")
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `readiness_snapshots` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `vehicleId` TEXT NOT NULL, " +
+                "`readAtMillis` INTEGER NOT NULL, `milOn` INTEGER NOT NULL, `dtcCount` INTEGER NOT NULL, `ignition` TEXT NOT NULL, " +
+                "`monitors` TEXT NOT NULL, `driveCycle` TEXT, " +
+                "FOREIGN KEY(`vehicleId`) REFERENCES `vehicles`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_readiness_snapshots_vehicleId` ON `readiness_snapshots` (`vehicleId`)")
+    }
+}

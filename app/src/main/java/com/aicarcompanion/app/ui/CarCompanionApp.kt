@@ -228,6 +228,7 @@ fun CarCompanionApp(navController: NavHostController = rememberNavController()) 
                             when (tool) {
                                 ExtraTool.MILEAGE_LOG, ExtraTool.SERVICE_RECORDS -> navController.navigate(Routes.HISTORY)
                                 ExtraTool.SAMPLE_DATA -> navController.navigate(Routes.SETTINGS)
+                                ExtraTool.EMISSIONS_READINESS -> navController.navigate(Routes.RESULTS)
                                 else -> Unit // Planned tools aren't clickable.
                             }
                         },
