@@ -8,6 +8,7 @@ import com.aicarcompanion.app.domain.model.MaintenanceRecord
 import com.aicarcompanion.app.domain.model.MileageEntry
 import com.aicarcompanion.app.domain.model.RecordedSensorReading
 import com.aicarcompanion.app.domain.model.CodeSetStatus
+import com.aicarcompanion.app.domain.model.FreezeFrame
 import com.aicarcompanion.app.domain.model.ReadinessSnapshot
 import com.aicarcompanion.app.domain.model.RecordedTroubleCode
 import com.aicarcompanion.app.domain.model.SensorReading
@@ -73,6 +74,10 @@ interface VehicleHistoryRepository {
     /** The most recent check-engine / readiness read, or null if it was never read. */
     fun latestReadiness(vehicleId: String): Flow<ReadinessSnapshot?>
     suspend fun recordReadiness(snapshot: ReadinessSnapshot)
+
+    /** The most recent freeze frame, or null. Callers must compare its [FreezeFrame.sessionId] with the read on screen. */
+    fun latestFreezeFrame(vehicleId: String): Flow<FreezeFrame?>
+    suspend fun recordFreezeFrame(frame: FreezeFrame)
 
     fun sensorHistory(vehicleId: String, limit: Int = 200): Flow<List<RecordedSensorReading>>
     suspend fun recordSensorReadings(readings: List<RecordedSensorReading>)

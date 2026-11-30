@@ -39,7 +39,7 @@ fun urgencyStyle(level: UrgencyLevel): Pair<Color, ImageVector> {
  * Urgency is shown with an icon and words as well as color.
  */
 @Composable
-fun DiagnosticResultCard(result: DiagnosticResultUi, modifier: Modifier = Modifier) {
+fun DiagnosticResultCard(result: DiagnosticResultUi, modifier: Modifier = Modifier, footer: (@Composable () -> Unit)? = null) {
     val t = Penelope.tokens
     val (color, icon) = urgencyStyle(result.urgency)
     GlassPanel(modifier.fillMaxWidth(), strong = true) {
@@ -73,6 +73,7 @@ fun DiagnosticResultCard(result: DiagnosticResultUi, modifier: Modifier = Modifi
                 }
             }
         }
+        footer?.invoke()
     }
 }
 

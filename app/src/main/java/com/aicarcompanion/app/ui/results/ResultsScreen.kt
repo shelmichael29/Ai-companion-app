@@ -32,6 +32,7 @@ fun ResultsScreen(
     onBack: (() -> Unit)?,
     onOpenAdapter: () -> Unit,
     onAsk: () -> Unit,
+    onOpenFreezeFrame: () -> Unit = {},
     viewModel: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory),
     /** Extra bottom space when shown as a tab, so the floating nav doesn't cover content. */
     bottomInset: androidx.compose.ui.unit.Dp = 0.dp,
@@ -66,8 +67,13 @@ fun ResultsScreen(
                     }
                 }
             }
+            // The frame belongs to one code of the latest read; only the first row with that code links to it.
+            val frameKey = freezeFrameLinkKey(ui.codes, ui.freezeFrame, ui.lastRead)
             items(ui.codes, key = { it.code + it.status }) { code ->
-                DiagnosticResultCard(DiagnosticPresentation.fromCode(code, readLabel))
+                DiagnosticResultCard(
+                    DiagnosticPresentation.fromCode(code, readLabel),
+                    footer = if (code.code + code.status == frameKey) ({ FreezeFrameLink(code.code, onOpenFreezeFrame) }) else null,
+                )
             }
             if (ui.codes.isNotEmpty()) {
                 item { GradientButton("Ask about this", onAsk) }

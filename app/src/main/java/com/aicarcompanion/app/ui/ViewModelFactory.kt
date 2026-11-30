@@ -28,6 +28,10 @@ object AppViewModelProvider {
         }
         initializer {
             val c = (this[APPLICATION_KEY] as CarCompanionApplication).container
+            com.aicarcompanion.app.ui.results.FreezeFrameViewModel(c.vehicleRepository, c.historyRepository, c.dashboardRepository)
+        }
+        initializer {
+            val c = (this[APPLICATION_KEY] as CarCompanionApplication).container
             LiveDataViewModel(c.vehicleRepository, c.diagnosticsRepository, c.obdConnection, c.dashboardRepository)
         }
         initializer {

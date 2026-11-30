@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.15.0 (build 18)
+- Freeze frame. After a code read the app asks the car for its freeze frame (SAE J1979 Mode 02, frame 0): which code stored it, which readings it holds, and their values. Read-only, best effort, on the same link as the code read. A failure never changes the code read or Clear codes.
+- The "Freeze frame" link appears only on the trouble-code row of the code the car says stored the frame, and only for the latest read. A frame from an older read, or for a different code, is never shown.
+- New Freeze frame screen: reading name, value and unit (using the units you chose for Live data), "Captured when the code was stored". Readings the car didn't report say "Not reported", never 0.
+- If several control units answer the freeze-frame request, the app keeps the code but shows no values ("Several control units answered, so these values can't be matched to this code safely"), because with headers off their answers can't be told apart. Readings never asked for after a missing answer say "Not read".
+- Only readings the car lists as stored in the frame and the app can decode are requested. Cars without freeze frames (negative answer, "?" or no data) simply show no link.
+- Database v4: new `freeze_frames` table (removed together with the code read it belongs to). Explicit migration, no data lost.
+
 ## 0.14.0 (build 17)
 - Honest diagnostics. A pending-code read (Mode 07) that times out or isn't answered is now shown as "Couldn't read", never as zero pending codes.
 - Permanent codes (Mode 0A) are now actually read. The DIY health strip shows a number only when the read worked, otherwise "Not supported", "Couldn't read" or "Not read". Mode 0A is not sent on a known older (non-CAN) bus.

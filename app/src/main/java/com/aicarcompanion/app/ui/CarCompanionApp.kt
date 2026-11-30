@@ -70,6 +70,7 @@ private object Routes {
     const val ADAPTER = "adapter"
     const val ADAPTER_ADVANCED = "adapter/advanced"
     const val RESULTS = "results"
+    const val FREEZE_FRAME = "freezeframe"
     const val EXTRAS = "extras"
     const val VEHICLE_EDIT = "vehicle/edit?${VehicleEditViewModel.VEHICLE_ID_ARG}={${VehicleEditViewModel.VEHICLE_ID_ARG}}"
 
@@ -160,6 +161,7 @@ fun CarCompanionApp(navController: NavHostController = rememberNavController()) 
                     onBack = null,
                     onOpenAdapter = { navController.navigate(Routes.ADAPTER) },
                     onAsk = { navController.navigate(Routes.CHAT) },
+                    onOpenFreezeFrame = { navController.navigate(Routes.FREEZE_FRAME) },
                     bottomInset = NAV_SPACE + navBottom,
                 )
             }
@@ -198,7 +200,11 @@ fun CarCompanionApp(navController: NavHostController = rememberNavController()) 
                     onBack = { navController.popBackStack() },
                     onOpenAdapter = { navController.navigate(Routes.ADAPTER) },
                     onAsk = { navController.navigate(Routes.CHAT) },
+                    onOpenFreezeFrame = { navController.navigate(Routes.FREEZE_FRAME) },
                 )
+            }
+            composable(Routes.FREEZE_FRAME) {
+                com.aicarcompanion.app.ui.results.FreezeFrameScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.ADAPTER) {
                 Column {
