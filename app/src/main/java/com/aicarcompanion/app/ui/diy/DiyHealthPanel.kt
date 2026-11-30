@@ -100,7 +100,7 @@ fun DiyHealthPanel(
 private fun CountsStrip(c: CodeCounts, read: Boolean, lastRead: TroubleCodeRead?, readiness: ReadinessSnapshot?) {
     val k = diyTokens()
     // The light is only what the car reported in Mode 01 PID 01; it is never worked out from the code counts.
-    val mil = milCell(readiness)
+    val mil = milCell(readiness, lastRead)
     val milSpoken = spokenMil(mil)
     val pending = codeSetCell(lastRead?.pendingStatus, c.pending)
     val permanent = codeSetCell(lastRead?.permanentStatus, c.permanent)

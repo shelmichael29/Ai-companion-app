@@ -10,6 +10,7 @@ import com.aicarcompanion.app.domain.model.DtcStatus
 import com.aicarcompanion.app.domain.model.EngineLayout
 import com.aicarcompanion.app.domain.model.ReadinessSnapshot
 import com.aicarcompanion.app.domain.model.SensorReading
+import com.aicarcompanion.app.domain.model.TroubleCodeRead
 import com.aicarcompanion.app.domain.model.Vehicle
 import com.aicarcompanion.app.ui.navigation.LiveDataStatus
 import java.time.Instant
@@ -91,11 +92,25 @@ internal fun codeSetCell(status: CodeSetStatus?, count: Int): String = when (sta
 }
 
 /** The check-engine light exactly as the car reported it (Mode 01 PID 01), or "Not read". Never inferred. */
-internal fun milCell(readiness: ReadinessSnapshot?): String = when {
-    readiness == null -> "Not read"
-    readiness.milOn -> "On"
-    else -> "Off"
+internal fun milCell(readiness: ReadinessSnapshot?, lastRead: TroubleCodeRead?): String {
+    val current = currentReadiness(readiness, lastRead)
+    return when {
+        current == null -> "Not read"
+        current.milOn -> "On"
+        else -> "Off"
+    }
 }
+
+/**
+ * The snapshot only counts when it was taken with the code read on screen (they share one timestamp).
+ * An older snapshot, left over because the latest 0101 failed, is never shown as current.
+ */
+internal fun currentReadiness(readiness: ReadinessSnapshot?, lastRead: TroubleCodeRead?): ReadinessSnapshot? =
+    readiness?.takeIf { lastRead != null && it.readAt == lastRead.readAt }
+
+/** True when the pending or permanent codes could not be read, so "no codes" is only partly known. */
+internal fun partlyChecked(read: TroubleCodeRead?): Boolean =
+    read?.pendingStatus == CodeSetStatus.FAILED || read?.permanentStatus == CodeSetStatus.FAILED
 
 internal fun codeCounts(codes: List<DiagnosticTroubleCode>) = CodeCounts(
     codes.count { it.status == DtcStatus.STORED },
@@ -171,8 +186,9 @@ internal fun homeShortcuts(items: List<DashboardItem>, ui: HomeUiState, a: ProDa
             DashboardItem.CAR_HEALTH -> HomeShortcut(
                 item, "Car Health",
                 when {
-                    health.hasIssues -> "${ui.codes.size} code${if (ui.codes.size == 1) "" else "s"}"
+                    health.hasIssues -> ui.codes.distinctBy { it.code }.size.let { "$it code${if (it == 1) "" else "s"}" }
                     ui.lastRead == null -> "Not checked"
+                    partlyChecked(ui.lastRead) -> "Partly checked"
                     else -> "No codes"
                 },
                 a.onOpenResults,

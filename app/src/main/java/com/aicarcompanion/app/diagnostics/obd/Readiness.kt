@@ -109,6 +109,8 @@ object ReadinessDecoder {
         val all = messages.mapNotNull { decodeStatus(it) }
         if (all.isEmpty()) return null
         val first = all.first()
+        // An ECU whose ignition type differs from the first answer (a mixed-fuel oddity) is left out of
+        // the monitor merge, because its bits mean different monitors; the light and count still include it.
         val same = all.filter { it.ignition == first.ignition }
         return ReadinessStatus(
             milOn = all.any { it.milOn },

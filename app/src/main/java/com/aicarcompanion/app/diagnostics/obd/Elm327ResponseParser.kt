@@ -148,12 +148,22 @@ object Elm327ResponseParser {
                 is ObdResponse.Error -> if (status.message.trim() == "?") CodeSetRead.Unsupported else CodeSetRead.Failed(CodeSetFailure.ADAPTER_ERROR)
                 is ObdResponse.Data -> CodeSetRead.Failed(CodeSetFailure.UNEXPECTED)
             }
-            is Result.Messages -> if (r.messages.none { it.isNotEmpty() && it[0] == 0x40 + mode }) {
-                return CodeSetRead.Failed(CodeSetFailure.UNEXPECTED)
+            is Result.Messages -> {
+                val frames = r.messages.filter { it.isNotEmpty() && it[0] == 0x40 + mode }
+                if (frames.isEmpty()) {
+                    // A negative answer (7F <mode> 11 or 12) means this car doesn't offer the service.
+                    val unsupported = r.messages.any { it.size >= 3 && it[0] == 0x7F && it[1] == mode && (it[2] == 0x11 || it[2] == 0x12) }
+                    return if (unsupported) CodeSetRead.Unsupported else CodeSetRead.Failed(CodeSetFailure.UNEXPECTED)
+                }
+                // Only frames for this mode are decoded; stray answers for other modes are ignored.
+                val codes = frames.flatMap { msg ->
+                    var payload = msg.copyOfRange(1, msg.size)
+                    if (isCan ?: (payload.size % 2 == 1)) payload = payload.drop(1).toIntArray()
+                    DtcDecoder.decodePayload(payload)
+                }.distinct()
+                return CodeSetRead.Read(codes)
             }
         }
-        val codes = decodeTroubleCodes(raw, isCan) ?: return CodeSetRead.Failed(CodeSetFailure.UNEXPECTED)
-        return CodeSetRead.Read(codes)
     }
 
     /**

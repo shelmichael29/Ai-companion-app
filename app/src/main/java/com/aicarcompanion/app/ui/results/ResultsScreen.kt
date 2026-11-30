@@ -19,6 +19,7 @@ import com.aicarcompanion.app.assistant.conversation.SpokenFormat
 import com.aicarcompanion.app.domain.model.CodeSetStatus
 import com.aicarcompanion.app.domain.model.TroubleCodeRead
 import com.aicarcompanion.app.ui.AppViewModelProvider
+import com.aicarcompanion.app.ui.home.currentReadiness
 import com.aicarcompanion.app.ui.design.GlassPanel
 import com.aicarcompanion.app.ui.design.GradientButton
 import com.aicarcompanion.app.ui.design.PenelopeTopBar
@@ -71,7 +72,7 @@ fun ResultsScreen(
             if (ui.codes.isNotEmpty()) {
                 item { GradientButton("Ask about this", onAsk) }
             }
-            item { ReadinessPanel(ui.readiness) }
+            item { ReadinessPanel(currentReadiness(ui.readiness, ui.lastRead)) }
             // DIY and Advanced only; the control hides itself at the Everyday level.
             item { ClearCodesControl() }
         }

@@ -8,6 +8,7 @@ import com.aicarcompanion.app.data.memory.InMemoryHistoryRepository
 import com.aicarcompanion.app.diagnostics.obd.AdapterDevice
 import com.aicarcompanion.app.diagnostics.obd.AdapterRadio
 import com.aicarcompanion.app.diagnostics.obd.ClearCodesTokenResult
+import com.aicarcompanion.app.diagnostics.obd.CodeSetRead
 import com.aicarcompanion.app.diagnostics.obd.Monitor
 import com.aicarcompanion.app.diagnostics.obd.MonitorState
 import com.aicarcompanion.app.diagnostics.obd.ObdManager
@@ -18,6 +19,7 @@ import com.aicarcompanion.app.domain.model.TroubleCodeRead
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -199,12 +201,55 @@ class HonestDiagnosticsTest {
         assertTrue(listOf("03", "07", "0A", "0101").all { it in adapter.written })
     }
 
-    @Test fun `the link dropping mid read gives no fresh read for the gate`() = runTest {
-        val adapter = engineOff()
-        val m = manager(adapter)
+    @Test fun `a read cut by a dropped link cannot authorize a clear after the reconnect`() = runTest {
+        // Mode 03 succeeds, then the link drops before 0A. The reconnect must not inherit that read.
+        val first = engineOff()
+        val second = engineOff()
+        val queue = ArrayDeque(listOf(first, second))
+        val m = ObdManager(
+            backgroundScope, { queue.removeFirstOrNull() ?: throw java.io.IOException("adapter not found") }, history,
+            now = { Instant.parse("2026-11-30T12:00:00Z") }, reconnectDelaysOverride = listOf(1_000),
+            clearCodesAllowed = { true },
+        )
         m.connect(device); runCurrent()
-        adapter.onCommand = { if (it == "0A") adapter.closed = true }
+        first.onCommand = { if (it == "07") first.closed = true }
         m.readTroubleCodes(vehicle)
-        assertTrue(m.issueClearCodesToken(vehicle) is ClearCodesTokenResult.Refused)
+        assertNull("the dropped read must not stand", m.codeReadSession.value)
+        advanceTimeBy(1_001); runCurrent()
+        assertTrue(m.state.value is com.aicarcompanion.app.diagnostics.obd.ObdConnectionState.Connected)
+        assertNull(m.codeReadSession.value)
+        assertEquals(
+            ClearCodesTokenResult.Refused(com.aicarcompanion.app.diagnostics.obd.ClearCodesRefusal.CODES_NOT_READ),
+            m.issueClearCodesToken(vehicle),
+        )
+        assertFalse("04" in first.written || "04" in second.written)
+    }
+
+    @Test fun `an older snapshot is not current when the latest 0101 fails`() = runTest {
+        var clock = Instant.parse("2026-11-30T12:00:00Z")
+        val good = engineOff(mapOf("0101" to "41 01 80 07 65 04"))
+        val m = ObdManager(
+            backgroundScope, { good }, history, now = { clock }, reconnectDelaysOverride = listOf(1_000), clearCodesAllowed = { true },
+        )
+        m.connect(device); runCurrent()
+        m.readTroubleCodes(vehicle)
+        clock = clock.plusSeconds(60)
+        good.timeouts["0101"] = 10
+        val second = (m.readTroubleCodes(vehicle) as CodeReadResult.Read).read
+        val snapshot = history.latestReadiness(vehicle).first()!!
+        assertTrue("the old snapshot is still stored", snapshot.readAt.isBefore(second.readAt))
+        assertEquals("Not read", com.aicarcompanion.app.ui.home.milCell(snapshot, second))
+    }
+
+    @Test fun `a negative answer to permanent codes means unsupported`() {
+        assertEquals(CodeSetRead.Unsupported, com.aicarcompanion.app.diagnostics.obd.Elm327ResponseParser.decodeCodeSet("7F 0A 11", 0x0A, true))
+        assertEquals(CodeSetRead.Unsupported, com.aicarcompanion.app.diagnostics.obd.Elm327ResponseParser.decodeCodeSet("7F 0A 12", 0x0A, true))
+        assertTrue(com.aicarcompanion.app.diagnostics.obd.Elm327ResponseParser.decodeCodeSet("7F 0A 22", 0x0A, true) is CodeSetRead.Failed)
+    }
+
+    @Test fun `only frames for the asked mode are decoded`() {
+        val raw = "43 01 01 71\r4A 01 04 20"
+        assertEquals(CodeSetRead.Read(listOf("P0420")), com.aicarcompanion.app.diagnostics.obd.Elm327ResponseParser.decodeCodeSet(raw, 0x0A, true))
+        assertEquals(CodeSetRead.Read(listOf("P0171")), com.aicarcompanion.app.diagnostics.obd.Elm327ResponseParser.decodeCodeSet(raw, 0x03, true))
     }
 }

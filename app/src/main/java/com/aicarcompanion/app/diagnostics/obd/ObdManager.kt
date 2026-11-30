@@ -184,6 +184,9 @@ class ObdManager(
     }
 
     private suspend fun open(device: AdapterDevice) {
+        // A new link never inherits a code read or an outstanding confirmation from an earlier one.
+        _codeReadSession.value = null
+        writeGate.revoke()
         val cfg = config()
         trafficLog.enabled = cfg.communicationLog
         phase(device, ConnectPhase.OPENING_LINK)
@@ -523,6 +526,7 @@ class ObdManager(
         if (_state.value !is ObdConnectionState.Connected) return CodeReadResult.NotConnected
         if (!vehicleResponding()) return CodeReadResult.NoResponse("the vehicle isn't responding. Is the ignition on?")
         val isCan = probe?.isCan
+        val readLink = session // the read only counts if this very link is still up when it ends
         val stored = guarded { it.execute("03", 5_000) }?.let { Elm327ResponseParser.decodeTroubleCodes(it, isCan) }
         recordVehicleAnswer(stored != null)
         if (stored == null) {
@@ -544,7 +548,11 @@ class ObdManager(
         history.recordTroubleCodes(vehicleId, codes, DataOrigin.OBD_BLUETOOTH, at, pending.status(), permanent.status())
         val read = history.latestTroubleCodeRead(vehicleId).first()
             ?: return CodeReadResult.NoResponse("the read couldn't be saved.")
-        _codeReadSession.value = CodeReadSession(vehicleId, read.sessionId, read.readAt)
+        _codeReadSession.value = if (session != null && session === readLink && _state.value is ObdConnectionState.Connected) {
+            CodeReadSession(vehicleId, read.sessionId, read.readAt)
+        } else {
+            null // the link dropped during the read: it can't authorize a clear after a reconnect
+        }
         readReadiness(vehicleId, at)
         return CodeReadResult.Read(read)
     }

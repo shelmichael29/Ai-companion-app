@@ -89,9 +89,39 @@ class HomeLiveTest {
 
     @Test fun theLightIsTheCarsAnswerAndNothingElse() {
         fun snap(mil: Boolean) = ReadinessSnapshot("v", t, mil, 0, IgnitionType.SPARK, emptyMap())
-        assertEquals("Not read", milCell(null))
-        assertEquals("On", milCell(snap(true)))
-        assertEquals("Off", milCell(snap(false)))
+        val read = TroubleCodeRead("s", "v", t, DataOrigin.OBD_BLUETOOTH, emptyList())
+        assertEquals("Not read", milCell(null, read))
+        assertEquals("On", milCell(snap(true), read))
+        assertEquals("Off", milCell(snap(false), read))
+        // A snapshot from an earlier read is not the current light, and with no read there is none.
+        assertEquals("Not read", milCell(snap(true), read.copy(readAt = t.plusSeconds(60))))
+        assertEquals("Not read", milCell(snap(true), null))
+    }
+
+    private val noActions = com.aicarcompanion.app.ui.home.ProDashboardActions(
+        {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+    )
+
+    @Test fun partlyCheckedReadsNeverSayAllClearOrNoCodes() {
+        val read = TroubleCodeRead("s", "v", t, DataOrigin.OBD_BLUETOOTH, emptyList(), permanentStatus = CodeSetStatus.FAILED)
+        val health = everydayHealth(car(EngineLayout.INLINE), emptyList(), read, ObdConnectionState.Disconnected)
+        assertEquals("No stored codes", health.headline)
+        assertEquals(com.aicarcompanion.app.ui.home.HealthTone.UNKNOWN, health.tone)
+        assertTrue(health.detail.contains("couldn't be read"))
+        val ok = everydayHealth(car(EngineLayout.INLINE), emptyList(), read.copy(permanentStatus = CodeSetStatus.READ), ObdConnectionState.Disconnected)
+        assertEquals("All clear", ok.headline)
+        assertTrue(com.aicarcompanion.app.ui.home.partlyChecked(read))
+    }
+
+    @Test fun theCarHealthShortcutSaysPartlyCheckedAndCountsOneFaultOnce() {
+        fun shortcut(ui: com.aicarcompanion.app.ui.home.HomeUiState) = com.aicarcompanion.app.ui.home.homeShortcuts(
+            listOf(com.aicarcompanion.app.dashboard.DashboardItem.CAR_HEALTH), ui, noActions,
+        ).single().detail
+        val partly = TroubleCodeRead("s", "v", t, DataOrigin.OBD_BLUETOOTH, emptyList(), pendingStatus = CodeSetStatus.FAILED)
+        assertEquals("Partly checked", shortcut(com.aicarcompanion.app.ui.home.HomeUiState(lastRead = partly)))
+        assertEquals("No codes", shortcut(com.aicarcompanion.app.ui.home.HomeUiState(lastRead = partly.copy(pendingStatus = CodeSetStatus.READ))))
+        fun c(s: DtcStatus) = DiagnosticTroubleCode("P0420", "x", status = s, origin = DataOrigin.OBD_BLUETOOTH)
+        assertEquals("1 code", shortcut(com.aicarcompanion.app.ui.home.HomeUiState(codes = listOf(c(DtcStatus.STORED), c(DtcStatus.PERMANENT)), lastRead = partly)))
     }
 
     @Test fun aFaultThatIsBothStoredAndPermanentCountsOnceForEveryday() {

@@ -80,10 +80,11 @@ fun everydayHealth(
             )
         }
         lastRead != null -> EverydayHealth(
-            headline = "All clear",
+            // "All clear" only when every set was read; a failed pending or permanent read says so instead.
+            headline = if (partlyChecked(lastRead)) "No stored codes" else "All clear",
             detail = (if (sample) "Sample data, not from your car. " else "") +
                 "No warning codes the last time I checked." + unreadNote(lastRead) + if (connected) "" else " Connect your adapter for a fresh check.",
-            tone = HealthTone.GOOD, codes = emptyList(), updated = updated,
+            tone = if (partlyChecked(lastRead)) HealthTone.UNKNOWN else HealthTone.GOOD, codes = emptyList(), updated = updated,
             actionLabel = checkLabel, action = checkAction, sample = sample,
         )
         stage == com.aicarcompanion.app.diagnostics.obd.VehicleLinkStage.VEHICLE_PENDING ||
