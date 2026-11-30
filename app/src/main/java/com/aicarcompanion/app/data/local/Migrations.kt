@@ -47,3 +47,20 @@ val MIGRATION_2_3: Migration = object : Migration(2, 3) {
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_readiness_snapshots_vehicleId` ON `readiness_snapshots` (`vehicleId`)")
     }
 }
+
+/**
+ * v3 -> v4: freeze frames. Adds the `freeze_frames` table (cascades with the code read it belongs to)
+ * and its indices. Nothing existing is touched. The SQL is copied from the exported schema (4.json).
+ */
+val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `freeze_frames` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `readSessionId` TEXT NOT NULL, " +
+                "`vehicleId` TEXT NOT NULL, `dtc` TEXT NOT NULL, `pid` INTEGER NOT NULL, `value` REAL, `unit` TEXT NOT NULL, " +
+                "`readAtMillis` INTEGER NOT NULL, " +
+                "FOREIGN KEY(`readSessionId`) REFERENCES `dtc_reads`(`sessionId`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_freeze_frames_readSessionId` ON `freeze_frames` (`readSessionId`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_freeze_frames_vehicleId` ON `freeze_frames` (`vehicleId`)")
+    }
+}

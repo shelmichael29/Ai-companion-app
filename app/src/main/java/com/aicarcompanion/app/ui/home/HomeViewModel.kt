@@ -45,6 +45,8 @@ data class HomeUiState(
     val lastService: MaintenanceRecord? = null,
     /** The latest check-engine light and monitor status read from the car; null if never read. */
     val readiness: ReadinessSnapshot? = null,
+    /** The latest freeze frame; only valid for the code read with the same session id (see [freezeFrameFor]). */
+    val freezeFrame: com.aicarcompanion.app.domain.model.FreezeFrame? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -67,9 +69,10 @@ class HomeViewModel(
             val readings = level.map { it == ExplanationLevel.ADVANCED }.distinctUntilChanged().flatMapLatest { full ->
                 if (full) diagnostics.sensorReadings(id) else diagnostics.connectionHeartbeat(id)
             }
-            val extras = combine(readings, maintenance.history(id), history.latestReadiness(id)) { r, m, ready ->
-                Triple(r, m.maxByOrNull { it.date }, ready)
-            }
+            val extras = combine(
+                combine(readings, maintenance.history(id), history.latestReadiness(id)) { r, m, ready -> Triple(r, m.maxByOrNull { it.date }, ready) },
+                history.latestFreezeFrame(id),
+            ) { t, frame -> Pair(t, frame) }
             combine(
                 vehicles.vehicles,
                 vehicles.observeVehicle(id),
@@ -77,7 +80,7 @@ class HomeViewModel(
                 history.latestTroubleCodeRead(id),
                 combine(obd.state, extras) { o, e -> o to e },
             ) { all, v, codes, read, (o, e) ->
-                HomeUiState(v, all, o, codes, read, loaded = true, readings = e.first, lastService = e.second, readiness = e.third)
+                HomeUiState(v, all, o, codes, read, loaded = true, readings = e.first.first, lastService = e.first.second, readiness = e.first.third, freezeFrame = e.second)
             }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())

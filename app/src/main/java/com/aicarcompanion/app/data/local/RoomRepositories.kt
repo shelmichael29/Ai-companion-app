@@ -5,7 +5,10 @@ import com.aicarcompanion.app.data.vehicledb.ResponseCache
 import com.aicarcompanion.app.domain.model.DataOrigin
 import com.aicarcompanion.app.domain.model.DiagnosticObservation
 import com.aicarcompanion.app.domain.model.DtcStatus
+import com.aicarcompanion.app.diagnostics.obd.FreezeFrameDecoder
 import com.aicarcompanion.app.diagnostics.obd.IgnitionType
+import com.aicarcompanion.app.domain.model.FreezeFrame
+import com.aicarcompanion.app.domain.model.FreezeFrameReading
 import com.aicarcompanion.app.diagnostics.obd.ReadinessDecoder
 import com.aicarcompanion.app.domain.model.CodeSetStatus
 import com.aicarcompanion.app.domain.model.MaintenanceRecord
@@ -138,6 +141,24 @@ class RoomHistoryRepository(
             driveCycle = snapshot.driveCycle?.let(ReadinessDecoder::encode),
         ),
     )
+
+    override fun latestFreezeFrame(vehicleId: String): Flow<FreezeFrame?> =
+        dao.observeLatestFreezeFrame(vehicleId).map { rows ->
+            val head = rows.firstOrNull() ?: return@map null
+            FreezeFrame(
+                sessionId = head.readSessionId, vehicleId = head.vehicleId, dtc = head.dtc,
+                readAt = Instant.ofEpochMilli(head.readAtMillis),
+                readings = rows.filter { it.pid != FreezeFrameDecoder.DTC_PID }.map { FreezeFrameReading(it.pid, it.value, it.unit) },
+            )
+        }
+
+    override suspend fun recordFreezeFrame(frame: FreezeFrame) {
+        val millis = frame.readAt.toEpochMilli()
+        val header = FreezeFrameEntity(0, frame.sessionId, frame.vehicleId, frame.dtc, FreezeFrameDecoder.DTC_PID, null, "", millis)
+        dao.insertFreezeFrame(
+            listOf(header) + frame.readings.map { FreezeFrameEntity(0, frame.sessionId, frame.vehicleId, frame.dtc, it.pid, it.value, it.unit, millis) },
+        )
+    }
 
     override fun sensorHistory(vehicleId: String, limit: Int) =
         dao.observeSensorReadings(vehicleId, limit).map { list -> list.map { it.toDomain() } }

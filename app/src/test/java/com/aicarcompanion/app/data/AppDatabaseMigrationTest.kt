@@ -9,6 +9,9 @@ import com.aicarcompanion.app.data.local.DashboardGaugeEntity
 import com.aicarcompanion.app.data.local.DashboardLayoutEntity
 import com.aicarcompanion.app.data.local.MIGRATION_1_2
 import com.aicarcompanion.app.data.local.MIGRATION_2_3
+import com.aicarcompanion.app.data.local.MIGRATION_3_4
+import com.aicarcompanion.app.domain.model.FreezeFrame
+import com.aicarcompanion.app.domain.model.FreezeFrameReading
 import com.aicarcompanion.app.data.local.RoomHistoryRepository
 import com.aicarcompanion.app.diagnostics.obd.Monitor
 import com.aicarcompanion.app.diagnostics.obd.MonitorState
@@ -101,7 +104,7 @@ class AppDatabaseMigrationTest {
     }
 
     private fun openV2(): AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, name)
-        .addMigrations(MIGRATION_1_2, MIGRATION_2_3).allowMainThreadQueries().build().also { db = it }
+        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).allowMainThreadQueries().build().also { db = it }
 
     @Test fun `v2 schema file is committed and has the dashboard tables`() {
         val tables = JSONObject(schemaFile(2).readText()).getJSONObject("database").getJSONArray("entities")
@@ -217,5 +220,56 @@ class AppDatabaseMigrationTest {
         assertEquals(snapshot, repo.latestReadiness("bmw").first())
         database.vehicleDao().delete("bmw")
         assertNull(repo.latestReadiness("bmw").first())
+    }
+
+    /** A real v3 database as an installed v0.14.0 holds it: a vehicle, a code read with statuses, a code and a readiness snapshot. */
+    private fun createV3WithData() {
+        createFromSchema(3)
+        val raw = SQLiteDatabase.openDatabase(context.getDatabasePath(name).path, null, SQLiteDatabase.OPEN_READWRITE)
+        raw.execSQL("INSERT INTO dtc_reads (sessionId, vehicleId, readAtMillis, origin, pendingStatus, permanentStatus) VALUES ('s1', 'bmw', 1000, 'OBD_BLUETOOTH', 'READ', 'UNSUPPORTED')")
+        raw.execSQL(
+            "INSERT INTO dtc_records (vehicleId, readSessionId, code, status, readAtMillis, origin) VALUES ('bmw', 's1', 'P0171', 'STORED', 1000, 'OBD_BLUETOOTH')",
+        )
+        raw.execSQL("INSERT INTO readiness_snapshots (vehicleId, readAtMillis, milOn, dtcCount, ignition, monitors) VALUES ('bmw', 1000, 1, 1, 'SPARK', 'MISFIRE:C')")
+        raw.close()
+    }
+
+    @Test fun `v4 schema file is committed with the freeze_frames table and a cascading read key`() {
+        val entities = JSONObject(schemaFile(4).readText()).getJSONObject("database").getJSONArray("entities")
+        val table = (0 until entities.length()).map { entities.getJSONObject(it) }.single { it.getString("tableName") == "freeze_frames" }
+        val fields = table.getJSONArray("fields").let { f -> (0 until f.length()).map { f.getJSONObject(it).getString("columnName") } }
+        assertEquals(listOf("id", "readSessionId", "vehicleId", "dtc", "pid", "value", "unit", "readAtMillis"), fields)
+        val fk = table.getJSONArray("foreignKeys").getJSONObject(0)
+        assertEquals("dtc_reads", fk.getString("table"))
+        assertEquals("CASCADE", fk.getString("onDelete"))
+    }
+
+    @Test fun `a v3 database migrates to v4 keeping every old row`() = runBlocking {
+        createV3WithData()
+        val database = openV2()
+        assertEquals(listOf("bmw"), database.vehicleDao().observeAll().first().map { it.id })
+        val repo = RoomHistoryRepository(database.serviceRecordDao(), database.diagnosticHistoryDao())
+        val read = repo.latestTroubleCodeRead("bmw").first()!!
+        assertEquals("s1", read.sessionId)
+        assertEquals(listOf("P0171" to DtcStatus.STORED), read.codes.map { it.code to it.status })
+        assertEquals(CodeSetStatus.READ, read.pendingStatus)
+        assertEquals(CodeSetStatus.UNSUPPORTED, read.permanentStatus)
+        assertEquals(true, repo.latestReadiness("bmw").first()!!.milOn)
+        assertNull("old reads have no freeze frame", repo.latestFreezeFrame("bmw").first())
+    }
+
+    @Test fun `freeze frames round trip keep not reported as null and cascade with the code read`() = runBlocking {
+        createV3WithData()
+        val database = openV2()
+        val repo = RoomHistoryRepository(database.serviceRecordDao(), database.diagnosticHistoryDao())
+        val frame = FreezeFrame(
+            "s1", "bmw", "P0171", Instant.ofEpochMilli(1000),
+            listOf(FreezeFrameReading(0x05, null, "°C"), FreezeFrameReading(0x0C, 800.0, "rpm")),
+        )
+        repo.recordFreezeFrame(frame)
+        assertEquals(frame, repo.latestFreezeFrame("bmw").first())
+        database.openHelper.writableDatabase.execSQL("PRAGMA foreign_keys=ON")
+        database.openHelper.writableDatabase.execSQL("DELETE FROM dtc_reads WHERE sessionId = 's1'")
+        assertNull(repo.latestFreezeFrame("bmw").first())
     }
 }

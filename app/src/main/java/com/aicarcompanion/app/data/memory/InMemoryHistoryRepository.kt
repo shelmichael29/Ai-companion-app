@@ -6,6 +6,7 @@ import com.aicarcompanion.app.domain.model.DiagnosticObservation
 import com.aicarcompanion.app.domain.model.DtcStatus
 import com.aicarcompanion.app.domain.model.MaintenanceRecord
 import com.aicarcompanion.app.domain.model.MileageEntry
+import com.aicarcompanion.app.domain.model.FreezeFrame
 import com.aicarcompanion.app.domain.model.ReadinessSnapshot
 import com.aicarcompanion.app.domain.model.RecordedSensorReading
 import com.aicarcompanion.app.domain.model.RecordedTroubleCode
@@ -22,6 +23,7 @@ import java.util.UUID
 /** Non-persistent history, used by tests and previews. Mirrors the Room implementation's behavior. */
 class InMemoryHistoryRepository : VehicleHistoryRepository, MaintenanceRepository {
     private val reads = MutableStateFlow<List<TroubleCodeRead>>(emptyList())
+    private val frames = MutableStateFlow<List<FreezeFrame>>(emptyList())
     private val snapshots = MutableStateFlow<List<ReadinessSnapshot>>(emptyList())
     private val readings = MutableStateFlow<List<RecordedSensorReading>>(emptyList())
     private val obs = MutableStateFlow<List<DiagnosticObservation>>(emptyList())
@@ -54,6 +56,11 @@ class InMemoryHistoryRepository : VehicleHistoryRepository, MaintenanceRepositor
         snapshots.map { all -> all.filter { it.vehicleId == vehicleId }.maxByOrNull { it.readAt } }
 
     override suspend fun recordReadiness(snapshot: ReadinessSnapshot) = snapshots.update { it + snapshot }
+
+    override fun latestFreezeFrame(vehicleId: String): Flow<FreezeFrame?> =
+        frames.map { all -> all.filter { it.vehicleId == vehicleId }.maxByOrNull { it.readAt } }
+
+    override suspend fun recordFreezeFrame(frame: FreezeFrame) = frames.update { it + frame }
 
     override fun sensorHistory(vehicleId: String, limit: Int) =
         readings.map { all -> all.filter { it.vehicleId == vehicleId }.sortedByDescending { it.recordedAt }.take(limit) }

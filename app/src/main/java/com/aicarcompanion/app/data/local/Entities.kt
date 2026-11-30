@@ -85,6 +85,25 @@ data class TroubleCodeEntity(
 )
 
 @Entity(
+    tableName = "freeze_frames",
+    foreignKeys = [ForeignKey(TroubleCodeReadEntity::class, ["sessionId"], ["readSessionId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("readSessionId"), Index(VEHICLE_FK)],
+)
+data class FreezeFrameEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val readSessionId: String,
+    val vehicleId: String,
+    /** The code that stored the frame. */
+    val dtc: String,
+    /** Mode 02 PID. 0x02 is the header row that records the code itself (value null). */
+    val pid: Int,
+    /** Null = the car didn't report it. */
+    val value: Double?,
+    val unit: String,
+    val readAtMillis: Long,
+)
+
+@Entity(
     tableName = "readiness_snapshots",
     foreignKeys = [ForeignKey(VehicleEntity::class, ["id"], [VEHICLE_FK], onDelete = ForeignKey.CASCADE)],
     indices = [Index(VEHICLE_FK)],

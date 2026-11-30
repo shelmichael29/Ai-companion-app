@@ -11,6 +11,8 @@ import com.aicarcompanion.app.domain.model.DiagnosticObservation
 import com.aicarcompanion.app.domain.model.ObservationKind
 import com.aicarcompanion.app.domain.model.CodeSetStatus
 import com.aicarcompanion.app.domain.model.DtcStatus
+import com.aicarcompanion.app.domain.model.FreezeFrame
+import com.aicarcompanion.app.domain.model.FreezeFrameReading
 import com.aicarcompanion.app.domain.model.ReadinessSnapshot
 import com.aicarcompanion.app.domain.model.SensorReading
 import com.aicarcompanion.app.domain.repository.VehicleHistoryRepository
@@ -554,6 +556,7 @@ class ObdManager(
             null // the link dropped during the read: it can't authorize a clear after a reconnect
         }
         readReadiness(vehicleId, at)
+        if (codes.isNotEmpty()) readFreezeFrame(vehicleId, read.sessionId, at, readLink)
         return CodeReadResult.Read(read)
     }
 
@@ -581,6 +584,21 @@ class ObdManager(
         }
         history.recordReadiness(
             ReadinessSnapshot(vehicleId, at, status.milOn, status.dtcCount, status.ignition, status.monitors, cycle?.monitors),
+        )
+    }
+
+    /**
+     * Mode 02 freeze frame (frame 0) for the code read [sessionId]. Read-only, best effort and only on the
+     * link the code read used: a failure or a dropped link saves nothing and never touches the code-read
+     * session, the clear token or the vehicle-health counters.
+     */
+    private suspend fun readFreezeFrame(vehicleId: String, sessionId: String, at: java.time.Instant, readLink: Elm327Session?) {
+        fun sameLink() = session != null && session === readLink && _state.value is ObdConnectionState.Connected && !clearing.value
+        if (!sameLink()) return
+        val frame = FreezeFrameDecoder.read({ command -> if (sameLink()) guarded { it.execute(command) } else null }) as? FreezeFrameRead.Frame ?: return
+        if (!sameLink()) return
+        history.recordFreezeFrame(
+            FreezeFrame(sessionId, vehicleId, frame.dtc, at, frame.values.map { FreezeFrameReading(it.pid.pid, it.value, it.pid.unit) }),
         )
     }
 

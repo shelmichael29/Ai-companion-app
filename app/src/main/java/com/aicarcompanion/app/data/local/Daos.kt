@@ -67,6 +67,12 @@ interface DiagnosticHistoryDao {
     @Insert
     suspend fun insertReadiness(snapshot: ReadinessSnapshotEntity)
 
+    @Query("SELECT * FROM freeze_frames WHERE vehicleId = :vehicleId AND readSessionId = (SELECT readSessionId FROM freeze_frames WHERE vehicleId = :vehicleId ORDER BY readAtMillis DESC, id DESC LIMIT 1) ORDER BY pid")
+    fun observeLatestFreezeFrame(vehicleId: String): Flow<List<FreezeFrameEntity>>
+
+    @Insert
+    suspend fun insertFreezeFrame(rows: List<FreezeFrameEntity>)
+
     @Query("SELECT * FROM sensor_readings WHERE vehicleId = :vehicleId ORDER BY recordedAtMillis DESC LIMIT :limit")
     fun observeSensorReadings(vehicleId: String, limit: Int): Flow<List<SensorReadingEntity>>
 
