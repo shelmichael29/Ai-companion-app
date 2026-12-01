@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.0 (build 20)
+- Sensor catalog expansion. Live Data can now show, at DIY level, the engine oil temperature (PID 0x5C), fuel pressure (0x0A), fuel rail pressure (0x22, 0x23, 0x59), the commanded equivalence ratio (0x44), and the oxygen sensors: narrowband voltage (0x14-0x1B), wideband equivalence ratio with sensor voltage (0x24-0x2B) or current (0x34-0x3B). Only sensors the car lists as supported are ever requested; the rest say "Not reported".
+- Oxygen sensors are named "bank 1 sensor 2" and so on only when the car says which are fitted (PID 0x1D, else 0x13). Otherwise they keep the generic "O2 sensor n". A location is never guessed.
+- Calculated air-fuel ratio, labelled "calculated": equivalence ratio times 14.7, for gasoline vehicles only, from a wideband sensor the car reports. The commanded air-fuel ratio comes only from 0x44. No command is sent for a calculated value.
+- Slow-changing sensors (coolant, intake air and oil temperature) are read every 4th poll round, so the fast ones update more often. With a long poll interval the cadence is scaled down so a slow sensor is never shown as stale just because of it. Home's connection heartbeat still reads every round.
+- New units: lambda and air-fuel ratio; volts under 2 V show two decimals (O2 sensors swing 0.1-0.9 V).
+- The new sensors are live-data only: freeze frame (Mode 02) requests are unchanged, and the Home list and default gauges are unchanged. Spoken answers: oil temperature is spoken like coolant temperature; other new readings as a plain value and unit.
+- All requests are single-PID read-only Mode 01.
+
 ## 0.15.0 (build 18)
 - Freeze frame. After a code read the app asks the car for its freeze frame (SAE J1979 Mode 02, frame 0): which code stored it, which readings it holds, and their values. Read-only, best effort, on the same link as the code read. A failure never changes the code read or Clear codes.
 - The "Freeze frame" link appears only on the trouble-code row of the code the car says stored the frame, and only for the latest read. A frame from an older read, or for a different code, is never shown.
