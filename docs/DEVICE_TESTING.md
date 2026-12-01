@@ -279,6 +279,23 @@ Where each item runs: **[Phone]** the phone alone; **[Adapter]** phone plus the 
 2. [Phone] Airplane mode: ask about a trouble code and a recall; offline answers arrive and say they are offline.
 3. [Phone] Storage (Settings, Apps, Penelope, Storage) shows one pack, not two, after the update.
 
+## 0i. Hands-free calls and texts (v0.17.0, build 21) (NOT RUN in automated tests)
+Galaxy S26 Ultra with a SIM, a test contact that has two numbers (mobile and home), and a second phone to call or text. Use a contact you are happy to call and text. Fresh install, or clear the app's permissions first (Settings, Apps, Penelope, Permissions).
+1. At app start and on the first screens no Contacts, Phone or SMS prompt appears.
+2. Say "call <test contact>". A rationale dialog appears, then the system Contacts prompt. Allow. Penelope asks which number, you say "mobile", she says "Call <name>, mobile?". Say "no": nothing is called.
+3. Again, say "yes": the Phone prompt appears (rationale first). Allow: the call is placed directly. Repeat with Phone refused: the dialer opens, Penelope says why, and Drive shows Open settings.
+4. Refuse Contacts: Penelope says she can't without permission to look up contacts; Drive shows Open settings; allowing it there and trying again works.
+5. A name with no match: she says so. A name matching two contacts: she asks which one.
+6. "Call 555 0100" and the Call someone picker still open the dialer for you to tap.
+7. "Text <contact> I'm on my way": she reads the recipient and the whole message, then asks. Say "no": nothing is sent. Redo and say "yes": the SMS prompt appears once; the second phone receives the text and Penelope says it was sent. Switch the radio off (airplane mode) and send: she says it failed.
+8. A text over 160 characters (and one with an emoji) arrives whole on the second phone.
+9. Replying to a WhatsApp or SMS notification by voice still works as before.
+10. Call the phone while Drive is open: Drive shows Incoming call with Answer and Decline; "answer" answers; "hang up" ends. "Decline" rejects another call. Confirm Penelope says only "Incoming call" (no number or name).
+11. With a voice conversation running, a call pauses it and, with the app still visible, resumes it after the call. If the call screen covers the app, the microphone stays off until you tap the mic.
+12. Over car Bluetooth: calls, answer and hang up behave the same; Penelope's voice does not talk over the ring.
+13. Android 12+: confirm no call-log or other prompt appears, and that refusing "Phone" access when asked for answer and hang up gives the honest reply.
+14. TalkBack: the permission dialog, Answer, Decline, Hang up and the confirmation card buttons are announced.
+
 ## 0h. Sensor catalog expansion (v0.16.0, build 20) (NOT RUN in automated tests)
 Read-only checks. Engine running, then ignition on only. Compare against a reference scanner on the same car.
 1. 2011 BMW 528i (N52N inline-six): Live Data, DIY, add each new sensor. Note which are supported (engine oil temperature, fuel pressure, fuel rail pressure, commanded equivalence ratio, O2 sensors) and which say "Not reported". A sensor the car does not support must say so, never 0.

@@ -76,11 +76,15 @@ object VoiceCommandRouter {
         r("^reply (?:saying|that) (.+)$") { m -> HandsFreeCommand.SendMessage(null, m.groupValues[1].trim()) },
         // "tell Sarah I'm late": the first word is the person (so "tell me ..." stays a question).
         r("^tell (?!me\\b|us\\b)(\\S+) (?:that )?(.+)$") { m -> HandsFreeCommand.SendMessage(m.groupValues[1], m.groupValues[2].trim()) },
+        // "send Mom a text saying I'm late": the person comes before "a text".
+        r("^send (?!a |an )(.+?) (?:a |an )(?:text|message)(?: (?:saying|that) (.+))?$") { m ->
+            HandsFreeCommand.SendMessage(m.groupValues[1].trim(), m.groupValues[2].trim().ifBlank { null })
+        },
         r("^(?:send|text|message|reply to)(?: a)?(?: text| message)?(?: to)? (.+?)(?: (?:saying|that) (.+))?$") { m ->
             HandsFreeCommand.SendMessage(m.groupValues[1].trim().ifBlank { null }, m.groupValues[2].trim().ifBlank { null })
         },
-        r("^(?:answer|pick up|accept)(?: the)?(?: phone| call)+$|^answer it$") { HandsFreeCommand.CallControl(HandsFreeCommand.CallControl.Action.ANSWER) },
-        r("^(?:decline|reject|ignore)(?: the)?(?: phone| call)+$") { HandsFreeCommand.CallControl(HandsFreeCommand.CallControl.Action.DECLINE) },
+        r("^(?:answer|pick up|accept)(?: the)?(?: phone| call)+$|^answer it$|^(?:answer|pick up)$") { HandsFreeCommand.CallControl(HandsFreeCommand.CallControl.Action.ANSWER) },
+        r("^(?:decline|reject|ignore)(?: the)?(?: phone| call)+$|^(?:decline|reject)$") { HandsFreeCommand.CallControl(HandsFreeCommand.CallControl.Action.DECLINE) },
         r("^(?:hang up|end the call|end call)$") { HandsFreeCommand.CallControl(HandsFreeCommand.CallControl.Action.HANG_UP) },
         r("^(?:call|phone|dial|ring) (.+)$") { m -> HandsFreeCommand.PlaceCall(m.groupValues[1].trim()) },
         r("^turn (?:on|off|up|down) the (heat|heater|ac|air conditioning|heated seats?|seat heaters?|defrost)$") { m ->

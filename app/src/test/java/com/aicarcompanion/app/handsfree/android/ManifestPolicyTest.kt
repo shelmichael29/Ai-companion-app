@@ -7,17 +7,18 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Drive must not need risky permissions: no SMS, call, contacts or phone-state, and no foreground
- * service. Reads the manifest source so a regression fails the build.
+ * Hands-free asks only for the owner-approved Contacts, Phone and SMS permissions (2026-12-01), each
+ * requested at first use. Anything beyond them (reading SMS or the call log, writing contacts, a
+ * foreground service) stays banned. Reads the manifest source so a regression fails the build.
  */
 class ManifestPolicyTest {
     private val manifest = File("src/main/AndroidManifest.xml").readText()
     private val permissions = Regex("<uses-permission[^>]*android:name=\"([^\"]+)\"").findAll(manifest).map { it.groupValues[1] }.toList()
 
-    @Test fun `no SMS, call, contacts, phone-state or foreground-service permission is declared`() {
+    @Test fun `reading SMS or the call log, writing contacts and foreground services stay banned`() {
         val banned = listOf(
-            "READ_SMS", "SEND_SMS", "RECEIVE_SMS", "RECEIVE_MMS", "CALL_PHONE", "READ_CONTACTS", "WRITE_CONTACTS",
-            "ANSWER_PHONE_CALLS", "READ_PHONE_STATE", "READ_PHONE_NUMBERS", "READ_CALL_LOG", "WRITE_CALL_LOG", "FOREGROUND_SERVICE",
+            "READ_SMS", "RECEIVE_SMS", "RECEIVE_MMS", "WRITE_CONTACTS",
+            "READ_PHONE_NUMBERS", "READ_CALL_LOG", "WRITE_CALL_LOG", "FOREGROUND_SERVICE",
             "MANAGE_OWN_CALLS", "BIND_INCALL_SERVICE",
         )
         banned.forEach { word -> assertTrue("$word is declared", permissions.none { it.contains(word) }) }
@@ -28,6 +29,8 @@ class ManifestPolicyTest {
             setOf(
                 "INTERNET", "ACCESS_NETWORK_STATE", "RECORD_AUDIO", "BLUETOOTH", "BLUETOOTH_CONNECT", "BLUETOOTH_SCAN",
                 "BLUETOOTH_ADMIN", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION", "CAMERA",
+                // Hands-free, owner approved 2026-12-01; requested at first use only.
+                "READ_CONTACTS", "CALL_PHONE", "ANSWER_PHONE_CALLS", "READ_PHONE_STATE", "SEND_SMS",
             ),
             permissions.map { it.substringAfterLast('.') }.toSet(),
         )
@@ -37,6 +40,10 @@ class ManifestPolicyTest {
         val service = Regex("<service[^>]*PenelopeNotificationListener[^>]*>", RegexOption.DOT_MATCHES_ALL).find(manifest)!!.value
         assertTrue(service.contains("android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"))
         assertTrue(manifest.contains("android.service.notification.NotificationListenerService"))
+    }
+
+    @Test fun `telephony is optional so tablets can still install`() {
+        assertTrue(Regex("<uses-feature[^>]*android.hardware.telephony\"[^>]*android:required=\"false\"").containsMatchIn(manifest))
     }
 
     @Test fun `no service runs in the foreground`() {

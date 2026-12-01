@@ -123,7 +123,7 @@ class DriveUiTest {
     @Test fun `a custom name shows in the no-messages and calls text`() {
         show(DriveFixtures.playing.copy(messages = MessagesUiState.None), ExplanationLevel.EVERYDAY, assistantName = "Jarvis")
         compose.onNodeWithText("No new messages. Jarvis reads messages only when you ask", substring = true).performScrollTo().assertExists()
-        compose.onNodeWithText("Jarvis can't answer or end calls", substring = true).performScrollTo().assertExists()
+        compose.onNodeWithText("Jarvis always asks you to say yes before she calls or texts", substring = true).performScrollTo().assertExists()
         assertEquals(0, compose.onAllNodesWithText("Penelope", substring = true).fetchSemanticsNodes().size)
     }
 

@@ -22,25 +22,34 @@ import kotlinx.coroutines.flow.asStateFlow
  * What Penelope can do hands-free on Android, per capability (see docs/HANDS_FREE.md):
  * - Media: always available (media keys); what's playing needs notification access.
  * - Reading and replying to messages: need notification access (no SMS permission, ever).
- * - Calls: a handoff to the dialer; answering needs call permissions Penelope doesn't request.
+ * - Calls: by name (contacts permission) by placing the call itself after a yes, or the dialer if that is refused; answer,
+ *   decline and hang up through Telecom. Every permission is asked for on first use, never at startup.
+ * - New texts: SmsManager (SEND_SMS) after a read-back and a yes. Replies to notifications still use the notification.
  * - Car controls: not supported; a standard OBD-II adapter can't control the car.
  */
 class AndroidHandsFreeCapabilities(
     private val notificationAccess: () -> Boolean = { false },
     /** Whether Android has the notification listener connected (access can be on without it). */
     private val listenerConnected: () -> Boolean = { true },
+    /** Whether this phone can send texts (has telephony); new texts don't need notification access. */
+    private val smsAvailable: () -> Boolean = { false },
+    /** Whether this phone can answer and end calls (has telephony); the permission is asked for on first use. */
+    private val callControlAvailable: () -> Boolean = { false },
 ) : CapabilityProvider {
     override fun status(capability: HandsFreeCapability): CapabilityStatus = when (capability) {
         HandsFreeCapability.MEDIA_CONTROL -> CapabilityStatus.Available
-        HandsFreeCapability.READ_MESSAGES, HandsFreeCapability.SEND_MESSAGES ->
-            when {
-                !notificationAccess() -> CapabilityStatus.NeedsSetup(listOf(PlatformRequirement.NOTIFICATION_ACCESS))
-                !listenerConnected() -> CapabilityStatus.NeedsSetup(listOf(PlatformRequirement.NOTIFICATION_LISTENER_CONNECTION))
-                else -> CapabilityStatus.Available
-            }
+        HandsFreeCapability.SEND_MESSAGES -> if (smsAvailable()) CapabilityStatus.Available else notificationStatus()
+        HandsFreeCapability.READ_MESSAGES -> notificationStatus()
         HandsFreeCapability.PLACE_CALLS -> CapabilityStatus.Available
-        HandsFreeCapability.ANSWER_CALLS, HandsFreeCapability.NAVIGATION -> CapabilityStatus.NotImplemented
+        HandsFreeCapability.ANSWER_CALLS -> if (callControlAvailable()) CapabilityStatus.Available else CapabilityStatus.NotImplemented
+        HandsFreeCapability.NAVIGATION -> CapabilityStatus.NotImplemented
         HandsFreeCapability.VEHICLE_CONTROLS -> CapabilityStatus.NotSupported
+    }
+
+    private fun notificationStatus(): CapabilityStatus = when {
+        !notificationAccess() -> CapabilityStatus.NeedsSetup(listOf(PlatformRequirement.NOTIFICATION_ACCESS))
+        !listenerConnected() -> CapabilityStatus.NeedsSetup(listOf(PlatformRequirement.NOTIFICATION_LISTENER_CONNECTION))
+        else -> CapabilityStatus.Available
     }
 }
 

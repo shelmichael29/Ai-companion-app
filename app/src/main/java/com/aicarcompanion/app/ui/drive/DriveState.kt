@@ -1,6 +1,8 @@
 package com.aicarcompanion.app.ui.drive
 
 import com.aicarcompanion.app.assistant.VoiceState
+import com.aicarcompanion.app.handsfree.CallState
+import com.aicarcompanion.app.handsfree.HandsFreePermission
 import com.aicarcompanion.app.handsfree.MediaSource
 import com.aicarcompanion.app.handsfree.NowPlaying
 import com.aicarcompanion.app.handsfree.PendingAction
@@ -30,7 +32,7 @@ sealed interface MessagesUiState {
     }
 }
 
-/** Calls are a handoff to the phone's dialer; the user taps call. */
+/** Calls: by name or number after a yes (the dialer if the call permission is refused); the picker opens the dialer. */
 enum class CallsUiState { DIAL_HANDOFF, NO_DIALER }
 
 data class VehicleControlRow(val feature: VehicleControlFeature, val reason: UnavailableReason)
@@ -49,6 +51,10 @@ data class DriveUiState(
     val notice: String?,
     /** True while a Send/Open dialer action is being carried out; the buttons are disabled. */
     val confirming: Boolean = false,
+    /** Ringing or in a call (Idle until the user has allowed call control). Never holds a number. */
+    val callState: CallState = CallState.Idle,
+    /** The permission the user refused last, so the screen can offer Open settings. */
+    val permissionBlocked: HandsFreePermission? = null,
 ) {
     companion object {
         val Empty = DriveUiState(

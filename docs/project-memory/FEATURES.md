@@ -27,6 +27,7 @@ Status labels are explained in [README.md](README.md). Only the features under *
 | Quality gates, secret scan, Crashlytics (no user IDs) | Phase 6 | `docs/DEVELOPMENT_QUALITY_GATES.md` |
 | Connection stages, protocol fallback, bounded recovery; Gemini reliability fixes | Phase 7 | `docs/CONNECTION_RECOVERY.md` |
 | Adapter discovery, bounded connect, auto-reconnect, voice announcements | Bluetooth foundation | `docs/BLUETOOTH_CONNECTION.md` |
+| Hands-free calls and texts (v0.17.0, branch `feature/handsfree-contacts-calls-sms`, no PR yet): call by name, answer/decline/hang up, new texts; Contacts, Phone and SMS permissions asked at first use; device-untested | Hands-free | `docs/HANDS_FREE.md`, `docs/DEVICE_TESTING.md` 0i |
 | Hands-free foundation: routing, honest "not yet" replies, voice/audio diagnostics | H0 | `docs/HANDS_FREE.md` |
 | Offline knowledge pack: 9,533 generic + 6,368 make-specific codes, 35,869 EPA vehicles, 20,128 recall campaigns, 8,432 crash ratings, 24 symptom guides | #40 | `docs/OFFLINE_KNOWLEDGE.md` |
 | Claude Code model delegation agents (developer tooling, not an app feature) | #35 | `CLAUDE.md`, `.claude/agents/` |
@@ -42,7 +43,7 @@ Status labels are explained in [README.md](README.md). Only the features under *
 | Phase 1D stabilization (v0.12.0): DIY nav touch-target fix; regression and visual QA tests; no new feature | Merged (#83, squash e63e3d0, 2026-11-26) (`docs/PHASE1D_STABILIZATION.md`) |
 
 ## Proposed (📋)
-- **Hands-free:** answering calls, calling by name (needs the contacts permission), background voice and car microphone (H5), navigation. (Media, reading and replying to messages and the call handoff are built in Drive.)
+- **Hands-free:** background voice and car microphone (H5), navigation. (Media, reading and replying to messages and the call handoff are built in Drive.)
 - **Dashboards:** DIY (A3). Advanced (A4) superseded by the two-level decision (2026-11-25).
 - **Diagnostics:** freeze-frame, VIN via Mode 09, foreground service for long OBD sessions, mechanic handoff report, BMW/N52 knowledge pack, predictive maintenance.
 - **Adapters:** BLE, Wi-Fi and USB.

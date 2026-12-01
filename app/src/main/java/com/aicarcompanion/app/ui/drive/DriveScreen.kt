@@ -84,6 +84,9 @@ fun DriveScreen(
             onOpenDiagnostics = onOpenDiagnostics.takeIf { level != ExplanationLevel.EVERYDAY },
             onOpenLiveData = onOpenLiveData.takeIf { level == ExplanationLevel.DIY },
             onOpenAppSettings = { openAppSettings(context) },
+            onAnswerCall = { viewModel.ask("answer") },
+            onDeclineCall = { viewModel.ask("decline") },
+            onHangUp = { viewModel.ask("hang up") },
         )
     }
     DriveContent(ui, level, assistantName, actions, contentPadding)
@@ -115,7 +118,8 @@ fun DriveContent(ui: DriveUiState, level: ExplanationLevel, assistantName: Strin
         ui.pending?.let { ConfirmationCard(style, it, assistantName, actions, ui.confirming) }
         MediaSection(style, ui.media, actions, ui.notice)
         MessagesSection(style, ui.messages, assistantName, actions)
-        CallsSection(style, ui.calls, assistantName, actions)
+        ui.permissionBlocked?.let { PermissionBlockedCard(style, it, actions) }
+        CallsSection(style, ui.calls, assistantName, actions, ui.callState)
         if (level == ExplanationLevel.DIY) HealthShortcuts(style, ui.health, actions)
         VehicleControlsSection(style, ui.vehicleControls, assistantName)
     }

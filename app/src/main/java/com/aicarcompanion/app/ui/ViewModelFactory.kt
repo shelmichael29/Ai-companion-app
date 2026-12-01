@@ -88,6 +88,8 @@ object AppViewModelProvider {
                     ).isNotEmpty()
                 },
                 speak = c::speakGuidance,
+                calls = c.handsFreeCalls,
+                permissions = c.handsFreePermissions,
                 rebindListener = { com.aicarcompanion.app.handsfree.android.AndroidNotificationAccess.requestRebind(app) },
             )
         }

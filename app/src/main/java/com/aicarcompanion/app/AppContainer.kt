@@ -122,6 +122,10 @@ interface AppContainer {
     val handsFreeCalls: com.aicarcompanion.app.handsfree.CallService
     /** The one confirmation state machine shared by voice and the Drive screen's buttons. */
     val handsFreeDialog: com.aicarcompanion.app.handsfree.HandsFreeDialog
+    /** Runtime permissions for hands-free calls and texts, asked for only at first use. */
+    val handsFreePermissions: com.aicarcompanion.app.handsfree.HandsFreePermissions
+    /** Carries those requests to the visible activity (rationale plus the system prompt). */
+    val permissionBridge: com.aicarcompanion.app.handsfree.android.PermissionRequestBridge
     val notificationAccess: com.aicarcompanion.app.handsfree.android.NotificationAccessState
     val notificationEvents: com.aicarcompanion.app.handsfree.android.NotificationEvents
     /** Capability-only: every car control is unavailable. There is no way to send a control command. */
@@ -274,7 +278,15 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val notificationAccess: com.aicarcompanion.app.handsfree.android.NotificationAccessState =
         com.aicarcompanion.app.handsfree.android.AndroidNotificationAccess(appContext)
     override val handsFreeCapabilities: com.aicarcompanion.app.handsfree.CapabilityProvider =
-        com.aicarcompanion.app.handsfree.android.AndroidHandsFreeCapabilities({ notificationAccess.granted.value }, { notificationAccess.connected.value })
+        com.aicarcompanion.app.handsfree.android.AndroidHandsFreeCapabilities(
+            notificationAccess = { notificationAccess.granted.value },
+            listenerConnected = { notificationAccess.connected.value },
+            smsAvailable = { hasTelephony },
+            callControlAvailable = { hasTelephony },
+        )
+    private val hasTelephony: Boolean by lazy {
+        appContext.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_TELEPHONY)
+    }
     override val handsFreeMedia: com.aicarcompanion.app.handsfree.MediaControl by lazy {
         com.aicarcompanion.app.handsfree.android.AndroidMediaControl(
             com.aicarcompanion.app.handsfree.android.AudioManagerKeySink(appContext),
@@ -284,11 +296,21 @@ class DefaultAppContainer(context: Context) : AppContainer {
     }
     private val androidMessaging by lazy { com.aicarcompanion.app.handsfree.android.AndroidMessagingService(appContext) }
     override val handsFreeMessaging: com.aicarcompanion.app.handsfree.MessagingService get() = androidMessaging
-    override val handsFreeCalls: com.aicarcompanion.app.handsfree.CallService by lazy {
-        com.aicarcompanion.app.handsfree.android.AndroidCallService(appContext)
-    }
+    private val androidCalls by lazy { com.aicarcompanion.app.handsfree.android.AndroidCallService(appContext) }
+    override val handsFreeCalls: com.aicarcompanion.app.handsfree.CallService get() = androidCalls
+    override val permissionBridge = com.aicarcompanion.app.handsfree.android.PermissionRequestBridge()
+    override val handsFreePermissions: com.aicarcompanion.app.handsfree.HandsFreePermissions =
+        com.aicarcompanion.app.handsfree.android.AndroidHandsFreePermissions(appContext, permissionBridge) { permission ->
+            // Call state can only be watched once the phone-state permission is held.
+            if (permission == com.aicarcompanion.app.handsfree.HandsFreePermission.CALL_CONTROL) androidCalls.startMonitoring()
+        }
     override val handsFreeDialog by lazy {
-        com.aicarcompanion.app.handsfree.HandsFreeDialog(handsFreeMessaging, handsFreeCalls)
+        com.aicarcompanion.app.handsfree.HandsFreeDialog(
+            handsFreeMessaging, handsFreeCalls,
+            contacts = com.aicarcompanion.app.handsfree.android.AndroidContactsProvider(appContext).takeIf { hasTelephony },
+            permissions = handsFreePermissions,
+            sms = com.aicarcompanion.app.handsfree.android.AndroidSmsService.create(appContext).takeIf { hasTelephony },
+        )
     }
     override val notificationEvents: com.aicarcompanion.app.handsfree.android.NotificationEvents by lazy {
         com.aicarcompanion.app.handsfree.android.NotificationHub(appContext, notificationAccess, androidMessaging, handsFreeMedia)
@@ -318,6 +340,8 @@ class DefaultAppContainer(context: Context) : AppContainer {
             media = handsFreeMedia,
             messaging = handsFreeMessaging,
             dialog = handsFreeDialog,
+            calls = handsFreeCalls,
+            permissions = handsFreePermissions,
         ) { kind, status ->
             connectionLog.record(com.aicarcompanion.app.connectivity.LogArea.APP, "Hands-free command", mapOf("command" to kind, "status" to status))
             answerSources.record(com.aicarcompanion.app.ai.ResponseRecord(com.aicarcompanion.app.ai.ResponseSource.DEVICE_COMMAND, category = status))
@@ -335,6 +359,9 @@ class DefaultAppContainer(context: Context) : AppContainer {
         ).also { session ->
             com.aicarcompanion.app.connectivity.VoiceDiagnostics(appScope, connectionLog).watch(session.state)
             carAudioRoute // start watching the audio route once voice is in use
+            // Pause the voice conversation while a phone call rings or runs, and continue after it.
+            androidCalls.startMonitoring()
+            com.aicarcompanion.app.handsfree.CallVoiceCoordinator(appScope, androidCalls.state, session, { appVisible }) { speechOutput.speak(it) }.start()
         }
     }
     override val voiceSession: VoiceSession by voiceSessionLazy
@@ -372,13 +399,17 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val aiAppCheckProvider: String get() = com.aicarcompanion.app.ai.AppCheckInstaller.PROVIDER_NAME
     override fun initializeAi() = aiClient.initialize()
 
+    @Volatile private var appVisible = false
+
     override fun onAppBackgrounded() {
+        appVisible = false
         connectionLog.record(com.aicarcompanion.app.connectivity.LogArea.APP, "App in background")
         if (voiceSessionLazy.isInitialized()) voiceSession.onAppBackgrounded()
         handsFreeDialog.reset() // nothing stays waiting for a yes while the app is away
     }
 
     override fun onAppForegrounded() {
+        appVisible = true
         connectionLog.record(com.aicarcompanion.app.connectivity.LogArea.APP, "App in foreground")
         notificationAccess.refresh()
     }

@@ -22,6 +22,8 @@ class HandsFreeReasoningProvider(
     private val media: MediaControl? = null,
     private val messaging: MessagingService? = null,
     private val dialog: HandsFreeDialog? = null,
+    private val calls: CallService? = null,
+    private val permissions: HandsFreePermissions? = null,
     /** Privacy-safe diagnostics: receives only the command kind and the capability status. */
     private val onRouted: (commandKind: String, status: String) -> Unit = { _, _ -> },
 ) : ReasoningProvider {
@@ -38,6 +40,7 @@ class HandsFreeReasoningProvider(
             HandsFreeCommand.ReadMessages -> messaging?.let { readLatest(it) } ?: notYet(command)
             is HandsFreeCommand.SendMessage -> if (messaging != null && dialog != null) startReply(command, messaging, dialog) else notYet(command)
             is HandsFreeCommand.PlaceCall -> if (dialog != null) startCall(command, dialog) else notYet(command)
+            is HandsFreeCommand.CallControl -> if (calls != null) controlCall(command.action, calls) else notYet(command)
             else -> notYet(command)
         }
     }
@@ -90,12 +93,45 @@ class HandsFreeReasoningProvider(
         val target = command.recipient
             ?.let { name -> candidates.lastOrNull { it.senderDisplayName.equals(name, ignoreCase = true) || it.groupTitle.equals(name, ignoreCase = true) } }
             ?: if (command.recipient == null) candidates.lastOrNull() else null
-        return if (target == null) say(HandsFreeSafety.NO_REPLYABLE_TEXT) else dialog.proposeReply(target, command.body)
+        if (target != null) return dialog.proposeReply(target, command.body)
+        // Not a conversation in the notification shade: a new text to a contact, if that's set up.
+        if (dialog.canText) {
+            val phrase = command.recipient ?: return say(HandsFreeSafety.WHO_TO_TEXT_TEXT)
+            return dialog.proposeTextByName(phrase, command.body)
+        }
+        return say(HandsFreeSafety.NO_REPLYABLE_TEXT)
     }
 
-    private fun startCall(command: HandsFreeCommand.PlaceCall, dialog: HandsFreeDialog): AssistantReply {
-        val number = spokenNumber(command.contact.orEmpty()) ?: return say(HandsFreeSafety.NAME_CALL_TEXT)
-        return dialog.proposeDial(CallTarget(null, number))
+    private suspend fun startCall(command: HandsFreeCommand.PlaceCall, dialog: HandsFreeDialog): AssistantReply {
+        val said = command.contact.orEmpty()
+        spokenNumber(said)?.let { return dialog.proposeDial(CallTarget(null, it)) }
+        return if (dialog.canLookUpContacts) dialog.proposeCallByName(said) else say(HandsFreeSafety.NAME_CALL_TEXT)
+    }
+
+    /** Answer, decline, hang up. Ending a call needs no confirmation (it isn't acting on someone else); the permission is asked for on first use. */
+    private suspend fun controlCall(action: HandsFreeCommand.CallControl.Action, service: CallService): AssistantReply {
+        if (permissions != null && !permissions.isGranted(HandsFreePermission.CALL_CONTROL) && !permissions.request(HandsFreePermission.CALL_CONTROL)) {
+            return say(HandsFreeSafety.permissionDeniedText(HandsFreePermission.CALL_CONTROL))
+        }
+        val result = when (action) {
+            HandsFreeCommand.CallControl.Action.ANSWER -> service.answer()
+            HandsFreeCommand.CallControl.Action.DECLINE -> service.decline()
+            HandsFreeCommand.CallControl.Action.HANG_UP -> service.hangUp()
+        }
+        return when (result) {
+            ActionResult.Requested, ActionResult.Done -> say(
+                when (action) {
+                    HandsFreeCommand.CallControl.Action.ANSWER -> HandsFreeSafety.CALL_ANSWERING_TEXT
+                    HandsFreeCommand.CallControl.Action.DECLINE -> HandsFreeSafety.CALL_DECLINED_TEXT
+                    HandsFreeCommand.CallControl.Action.HANG_UP -> HandsFreeSafety.CALL_ENDED_TEXT
+                },
+            )
+            is ActionResult.Failed -> say(result.reason)
+            is ActionResult.Unavailable ->
+                if (result.status is CapabilityStatus.NeedsSetup) say(HandsFreeSafety.permissionDeniedText(HandsFreePermission.CALL_CONTROL))
+                else say(HandsFreeSafety.unavailableReply(HandsFreeCapability.ANSWER_CALLS, result.status))
+            ActionResult.NeedsConfirmation -> say(HandsFreeSafety.CALL_CONTROL_FAILED_TEXT)
+        }
     }
 
     /** Returns the digits if [said] is a phone number ("555 123 4567", "+1 (555) 123-4567"), else null. */

@@ -46,6 +46,8 @@ import androidx.compose.ui.unit.dp
 import com.aicarcompanion.app.assistant.VoiceState
 import com.aicarcompanion.app.data.local.ExplanationLevel
 import com.aicarcompanion.app.handsfree.MediaSource
+import com.aicarcompanion.app.handsfree.CallState
+import com.aicarcompanion.app.handsfree.HandsFreePermission
 import com.aicarcompanion.app.handsfree.PendingAction
 import com.aicarcompanion.app.ui.assistant.MicIcon
 import com.aicarcompanion.app.ui.assistant.micActionLabel
@@ -79,6 +81,9 @@ data class DriveActions(
     val onOpenDiagnostics: (() -> Unit)? = null,
     val onOpenLiveData: (() -> Unit)? = null,
     val onOpenAppSettings: () -> Unit = {},
+    val onAnswerCall: () -> Unit = {},
+    val onDeclineCall: () -> Unit = {},
+    val onHangUp: () -> Unit = {},
 )
 
 /** Sizes and colors for one knowledge level. The same sections render in all three. */
@@ -304,16 +309,36 @@ fun MessagesSection(style: DriveStyle, messages: MessagesUiState, assistantName:
 }
 
 @Composable
-fun CallsSection(style: DriveStyle, calls: CallsUiState, assistantName: String, actions: DriveActions) {
+fun CallsSection(style: DriveStyle, calls: CallsUiState, assistantName: String, actions: DriveActions, callState: CallState = CallState.Idle) {
     DriveCard(style) {
         DriveHeading(style, "Calls")
+        when (callState) {
+            is CallState.Ringing -> {
+                DriveBody(style, "Incoming call", strong = true)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DriveButton(style, "Answer", actions.onAnswerCall, description = "Answer the incoming call", emphasized = true)
+                    DriveButton(style, "Decline", actions.onDeclineCall, description = "Decline the incoming call")
+                }
+            }
+            CallState.InCall -> DriveButton(style, "Hang up", actions.onHangUp, description = "Hang up the call", emphasized = true)
+            CallState.Idle -> Unit
+        }
         when (calls) {
             CallsUiState.DIAL_HANDOFF -> {
                 DriveButton(style, "Call someone", actions.onPickContact, icon = DriveIcons.Phone, description = "Call someone. Choose a contact", emphasized = true)
-                DriveBody(style, "You choose a contact, then I open your phone's dialer and you tap call. $assistantName can't answer or end calls; use your phone or car button.")
+                DriveBody(style, "Say call and a name, and $assistantName asks for permission to use your contacts the first time. You can also choose a contact here or say a number. $assistantName always asks you to say yes before she calls or texts. Say answer, decline or hang up to control a call.")
             }
             CallsUiState.NO_DIALER -> DriveBody(style, "This phone has no dialer app I can open. Use your phone or car controls to call.")
         }
+    }
+}
+
+/** Shown after a refused permission: says what can't be done and offers the system settings. */
+@Composable
+fun PermissionBlockedCard(style: DriveStyle, permission: HandsFreePermission, actions: DriveActions) {
+    DriveCard(style, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+        DriveBody(style, "I can't do that without permission to ${permission.reason}.", strong = true)
+        DriveButton(style, "Open settings", actions.onOpenAppSettings, description = "Open this app's settings to allow it")
     }
 }
 
@@ -337,6 +362,36 @@ fun ConfirmationCard(style: DriveStyle, pending: PendingAction, assistantName: S
                 DriveBody(style, "$assistantName hands this to ${pending.appName ?: "the messaging app"}; it can't promise it arrives.")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     DriveButton(style, "Send", actions.onConfirm, description = "Send reply to ${pending.groupTitle ?: pending.recipient}", emphasized = true, enabled = !busy)
+                    DriveButton(style, "Cancel", actions.onCancel, description = "Cancel, don't send", enabled = !busy)
+                }
+            }
+            is PendingAction.ChooseContact -> {
+                DriveHeading(style, "Which one?")
+                pending.choices.forEachIndexed { i, c ->
+                    DriveBody(style, "${i + 1}. ${listOfNotNull(c.displayName, c.label).joinToString(", ")}", strong = true)
+                }
+                DriveBody(style, "Say first, second, or the label. $assistantName hears you; nothing happens until you say yes.")
+                DriveButton(style, "Cancel", actions.onCancel, enabled = !busy)
+            }
+            is PendingAction.ConfirmCall -> {
+                DriveHeading(style, "Call ${pending.choice.displayName}?")
+                DriveBody(style, listOfNotNull(pending.choice.label, pending.choice.number).joinToString(", "), strong = true)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DriveButton(style, "Call", actions.onConfirm, description = "Call ${pending.choice.displayName}", emphasized = true, enabled = !busy)
+                    DriveButton(style, "Cancel", actions.onCancel, description = "Cancel, don't call", enabled = !busy)
+                }
+            }
+            is PendingAction.ComposeText -> {
+                DriveHeading(style, "Say your text")
+                DriveBody(style, "Text to ${pending.choice.displayName}. Tap the microphone and say what to write.", strong = true)
+                DriveButton(style, "Cancel", actions.onCancel, enabled = !busy)
+            }
+            is PendingAction.ConfirmText -> {
+                DriveHeading(style, "Send this text?")
+                DriveBody(style, "To ${listOfNotNull(pending.choice.displayName, pending.choice.label).joinToString(", ")}", strong = true)
+                Text("“${pending.text}”", style = MaterialTheme.typography.titleMedium, color = style.primary)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DriveButton(style, "Send", actions.onConfirm, description = "Send text to ${pending.choice.displayName}", emphasized = true, enabled = !busy)
                     DriveButton(style, "Cancel", actions.onCancel, description = "Cancel, don't send", enabled = !busy)
                 }
             }

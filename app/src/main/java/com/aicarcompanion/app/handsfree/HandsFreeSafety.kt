@@ -54,6 +54,51 @@ object HandsFreeSafety {
     const val DIAL_TIMED_OUT_TEXT = "That timed out, so I didn't call. Say the number to start again."
     const val NEED_REPLY_WORDS_TEXT = "I didn't catch a reply. What would you like to say?"
 
+    // ---- Call by name, new texts, call control ------------------------------------------------
+    const val CALL_PROMPT_TEXT = "I can place this call. Should I go ahead?"
+    const val CHOOSE_TEXT = "I found more than one. Which one do you mean?"
+    const val CHOICE_UNCLEAR_TEXT = "I didn't catch which one. Say first, second, or the label, like mobile. Or say cancel."
+    const val NO_CONTACT_TEXT = "I couldn't find that name in your contacts."
+    const val NO_NUMBER_TEXT = "That contact has no phone number I can use."
+    const val TOO_MANY_TEXT = "That matches too many contacts. Please say the full name."
+    const val NO_CONTACTS_AT_ALL_TEXT = "I couldn't read your contacts."
+    const val CALL_PLACED_TEXT = "Okay, calling."
+    const val CALL_FALLBACK_TEXT = "I can't place calls without permission to make phone calls, so I opened the dialer instead. Tap call. You can allow it in the app's settings."
+    const val TEXT_SENT_TEXT = "Okay, I sent your text."
+    const val TEXT_FAILED_TEXT = "I couldn't send the text. Please check your messages before trying again."
+    const val WHO_TO_TEXT_TEXT = "Who would you like to text? Say text, then their name and your message."
+    const val NO_INCOMING_CALL_TEXT = "There's no incoming call."
+    const val NOT_ON_CALL_TEXT = "You're not on a call."
+    const val CALL_ANSWERING_TEXT = "Okay, answering."
+    const val CALL_DECLINED_TEXT = "Okay, I declined the call."
+    const val CALL_ENDED_TEXT = "Okay, I hung up."
+    const val CALL_CONTROL_FAILED_TEXT = "I couldn't do that with your phone's call. Please use your phone or car button."
+    const val INCOMING_CALL_TEXT = "Incoming call."
+
+    /** Honest reply when the user refuses a permission; the Drive screen offers Open settings. */
+    fun permissionDeniedText(permission: HandsFreePermission) =
+        "I can't do that without permission to ${permission.reason}. You can allow it in the app's settings; there's a button on the Drive screen."
+
+    /** Spoken only. Ends in a question so Penelope hearing herself can't confirm. */
+    fun callPrompt(name: String, label: String?) = "Call $name${label?.let { ", ${it.lowercase()}" }.orEmpty()}?"
+
+    /** Spoken only: the whole message is read back before anything is sent. */
+    fun textPrompt(name: String, label: String?, text: String) =
+        "Text $name${label?.let { ", ${it.lowercase()}" }.orEmpty()}: $text. Do you want me to send this?"
+
+    /** Spoken only: lists the options so the user can say which. */
+    fun choosePrompt(choices: List<ContactChoice>): String {
+        val sameName = choices.map { it.displayName }.distinct().size == 1
+        val items = choices.mapIndexed { i, c ->
+            val what = if (sameName) c.label?.lowercase() ?: "number ${i + 1}" else listOfNotNull(c.displayName, c.label?.lowercase()).joinToString(", ")
+            "${ORDINAL_WORDS[i]}, $what"
+        }
+        val lead = if (sameName) "Which number for ${choices.first().displayName}?" else "I found ${choices.size}. Which one?"
+        return "$lead ${items.joinToString(". ")}."
+    }
+
+    private val ORDINAL_WORDS = listOf("first", "second", "third", "fourth", "fifth")
+
     fun replySentText(appName: String?) = "I passed your reply to ${appName ?: "the messaging app"} to send."
 
     /** "Sarah", or "Sarah in Family" for a group chat. */

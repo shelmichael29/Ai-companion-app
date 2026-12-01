@@ -24,6 +24,19 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
     <!-- VIN scanner. Optional: without a camera (or permission) the VIN can be typed. Asked for only when the user taps Scan VIN. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Hands-free calls and texts (owner approved 2026-12-01). Each is requested at runtime only when the feature is
+         first used, with a rationale, never at startup. See docs/HANDS_FREE.md. -->
+    <!-- Call or text someone by name. Contacts are read only for the lookup, never stored, logged or sent to the AI. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <!-- Place a call after the user says yes (refused: the dialer opens instead). -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- Answer, decline and hang up by voice. -->
+    <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
+    <!-- Know when a call is ringing (Android 12+ needs this for the call-state callback). No call log, no numbers. -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- Send a new text after reading it back and a yes. Google Play restricts this permission; see docs/DECISIONS. -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />

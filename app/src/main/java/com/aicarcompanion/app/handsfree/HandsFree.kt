@@ -31,6 +31,7 @@ enum class PlatformRequirement(val description: String) {
     NOTIFICATION_ACCESS("Turn on notification access for this app in system settings"),
     CALL_PERMISSION("Allow this app to make and manage phone calls"),
     CONTACTS_PERMISSION("Allow this app to look up your contacts"),
+    SMS_PERMISSION("Allow this app to send text messages"),
     DEFAULT_DIALER_ROLE("Make this app the default phone app (not planned)"),
     /** Access is on, but Android hasn't connected Penelope's notification listener (yet). */
     NOTIFICATION_LISTENER_CONNECTION("Reconnect the notification link: open the Drive screen, or switch notification access off and on in system settings"),
@@ -153,9 +154,68 @@ interface CallService {
     val state: StateFlow<CallState>
     /** Opens the phone's dialer for [target] (the user taps call). Must refuse unless [confirmed] is true. */
     suspend fun dial(target: CallTarget, confirmed: Boolean): ActionResult
+    /**
+     * Places the call itself (no dialer tap). Must refuse unless [confirmed] is true. Returns
+     * [ActionResult.Unavailable] when the call permission is missing, so the caller can fall back to [dial].
+     */
+    suspend fun place(target: CallTarget, confirmed: Boolean): ActionResult = ActionResult.Unavailable(CapabilityStatus.NotImplemented)
     suspend fun answer(): ActionResult
     suspend fun decline(): ActionResult
     suspend fun hangUp(): ActionResult
+}
+
+// ---- Contacts and texts ----------------------------------------------------------------------
+
+/** One number of a contact. Name, label and number stay in memory only. */
+data class ContactNumber(val label: String?, val number: String) {
+    override fun toString() = "ContactNumber(redacted)"
+}
+
+data class Contact(val displayName: String, val numbers: List<ContactNumber>) {
+    override fun toString() = "Contact(redacted)"
+}
+
+/** Reads the phone's contacts when asked (never cached, logged or sent anywhere). Empty if not allowed. */
+interface ContactsProvider {
+    suspend fun all(): List<Contact>
+}
+
+/** Sends a new text message. Must refuse unless [confirmed] is true (Penelope read it back and the user said yes). */
+interface SmsService {
+    suspend fun send(to: CallTarget, text: String, confirmed: Boolean): ActionResult
+}
+
+/** A runtime permission Penelope asks for only when a feature is first used. */
+enum class HandsFreePermission(val reason: String, val rationale: String) {
+    CONTACTS(
+        "look up your contacts",
+        "Penelope looks up the name you say in your contacts so she can call or text the right person. " +
+            "Contacts stay on this phone: they are never saved, logged or sent to the AI.",
+    ),
+    CALL_PHONE(
+        "make phone calls",
+        "Penelope can place the call for you after you say yes. Without this she opens the dialer and you tap call.",
+    ),
+    CALL_CONTROL(
+        "answer and end phone calls",
+        "Penelope can answer, decline and hang up calls when you ask, and tell you when a call is ringing. " +
+            "She never sees who is calling or what is said.",
+    ),
+    SEND_SMS(
+        "send text messages",
+        "Penelope sends the text only after she reads it back and you say yes. Messages are never saved, logged or sent to the AI.",
+    ),
+}
+
+/** Checks and asks for runtime permissions. [request] suspends until the user answers. */
+interface HandsFreePermissions {
+    fun isGranted(permission: HandsFreePermission): Boolean
+    /** Shows the rationale and the system prompt. True if granted. */
+    suspend fun request(permission: HandsFreePermission): Boolean
+    /** The permission the user last refused (so the screen can offer Open settings), or null. */
+    val blocked: StateFlow<HandsFreePermission?>
+    /** The screen came back (the user may have changed settings). */
+    fun refresh() {}
 }
 
 // ---- Car audio connection --------------------------------------------------------------------

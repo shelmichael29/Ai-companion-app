@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.17.0 (build 21)
+- Hands-free calls and texts, with the Contacts, Phone and SMS permissions the owner approved on 2026-12-01. Each permission is requested only when its feature is first used, after a plain-language rationale, never at startup. If you refuse, Penelope says "I can't do that without permission to ..." and Drive shows an Open settings button.
+- **Call by name.** "Call Mom" matches the spoken name against your contact names (`READ_CONTACTS`). One match: "Call Mom, mobile?", and she calls only after a clear yes. Several matches or numbers: she asks which one. No match: she says so. The call is placed with `ACTION_CALL` (`CALL_PHONE`); if that is refused she opens the dialer instead, as before, and says so. Saying a number and the contact picker still open the dialer.
+- **Answer, decline and hang up.** "Answer", "decline" and "hang up" (`ANSWER_PHONE_CALLS`, `TelecomManager`). The ringing state comes from `READ_PHONE_STATE`. No confirmation is needed to end a call (nothing is done to someone else). Drive shows Answer, Decline and Hang up buttons while a call rings or runs. She announces only "Incoming call", never a number or name.
+- **Voice and calls.** A running voice conversation pauses when a call rings or connects, and resumes when it ends, unless the app was in the background (the microphone never turns back on out of sight).
+- **Send a new text.** "Text Mom I'm on my way": she reads the recipient and the whole message back and sends it (`SmsManager`, `SEND_SMS`) only after a clear yes, then says it was sent or failed. Long messages are split with `divideMessage`. Replying to a message notification is unchanged.
+- Names, numbers and message text are never logged, saved, sent to Gemini or put in crash reports; every new type prints `redacted`.
+- The manifest declares telephony as optional (`required="false"`), so tablets can still install.
+- Google Play restricts the SMS permissions; see `docs/project-memory/DECISIONS.md`.
+
 ## 0.16.0 (build 20)
 - Sensor catalog expansion. Live Data can now show, at DIY level, the engine oil temperature (PID 0x5C), fuel pressure (0x0A), fuel rail pressure (0x22, 0x23, 0x59), the commanded equivalence ratio (0x44), and the oxygen sensors: narrowband voltage (0x14-0x1B), wideband equivalence ratio with sensor voltage (0x24-0x2B) or current (0x34-0x3B). Only sensors the car lists as supported are ever requested; the rest say "Not reported".
 - Oxygen sensors are named "bank 1 sensor 2" and so on only when the car says which are fitted (PID 0x1D, else 0x13). Otherwise they keep the generic "O2 sensor n". A location is never guessed.

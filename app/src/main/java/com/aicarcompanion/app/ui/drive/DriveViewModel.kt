@@ -3,7 +3,11 @@ package com.aicarcompanion.app.ui.drive
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.aicarcompanion.app.assistant.VoiceSession
+import com.aicarcompanion.app.handsfree.CallService
+import com.aicarcompanion.app.handsfree.CallState
 import com.aicarcompanion.app.handsfree.CallTarget
+import com.aicarcompanion.app.handsfree.HandsFreePermission
+import com.aicarcompanion.app.handsfree.HandsFreePermissions
 import com.aicarcompanion.app.handsfree.HandsFreeDialog
 import com.aicarcompanion.app.handsfree.HandsFreeSafety
 import com.aicarcompanion.app.handsfree.MediaAction
@@ -19,6 +23,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -42,6 +47,8 @@ class DriveViewModel(
     private val speak: suspend (String) -> Unit = {},
     /** Asks Android to reconnect the notification listener when access is on but it isn't connected. */
     private val rebindListener: () -> Unit = {},
+    private val calls: CallService? = null,
+    private val permissions: HandsFreePermissions? = null,
 ) : ViewModel() {
 
     private val notice = MutableStateFlow<String?>(null)
@@ -57,14 +64,20 @@ class DriveViewModel(
         messagesState(granted, connected, count, latest?.let { HandsFreeSafety.senderLabel(it.senderDisplayName, it.groupTitle) }, latest?.appName)
     }
 
-    private val voiceState = combine(session.state, session.conversationActive, session.inputLevel) { s, a, l -> Triple(s, a, l) }
+    private val callState: Flow<CallState> = calls?.state ?: flowOf(CallState.Idle)
+    private val blocked: Flow<HandsFreePermission?> = permissions?.blocked ?: flowOf(null)
+    private val voiceState = combine(
+        combine(session.state, session.conversationActive, session.inputLevel) { s, a, l -> Triple(s, a, l) },
+        callState, blocked,
+    ) { v, c, b -> Triple(v, c, b) }
 
     private val healthAndVehicle = combine(health, hasVehicle) { h, v -> h to v }
 
     val state: StateFlow<DriveUiState> = combine(
         mediaState, messagesState, dialog.pending,
         combine(healthAndVehicle, notice, confirming) { hv, n, c -> Triple(hv, n, c) }, voiceState,
-    ) { m, msgs, pending, (hv, note, busy), (voice, active, level) ->
+    ) { m, msgs, pending, (hv, note, busy), (voiceTriple, call, denied) ->
+        val (voice, active, level) = voiceTriple
         DriveUiState(
             media = m,
             messages = msgs,
@@ -77,6 +90,8 @@ class DriveViewModel(
             micLevel = level,
             notice = note,
             confirming = busy,
+            callState = call,
+            permissionBlocked = denied,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DriveUiState.Empty)
 
@@ -137,6 +152,7 @@ class DriveViewModel(
 
     fun onResume() {
         access.refresh()
+        permissions?.refresh()
         // Access on but Android hasn't (re)connected the listener (e.g. after an update): ask it to.
         if (access.granted.value && !access.connected.value) rebindListener()
         media.refresh()
