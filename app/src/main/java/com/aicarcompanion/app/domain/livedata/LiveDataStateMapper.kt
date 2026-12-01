@@ -16,6 +16,8 @@ sealed interface PidSample {
 data class LivePollSnapshot(
     val perPid: Map<Int, PidSample> = emptyMap(),
     val paused: Boolean = false,
+    /** Which O2 sensors are fitted, once the car has said (0x13 / 0x1D); null until then or when it never says. */
+    val o2Layout: O2Layout? = null,
 )
 
 /** Turns raw poller output and connection state into an honest per-sensor state. Pure. */

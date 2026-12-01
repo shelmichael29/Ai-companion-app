@@ -279,6 +279,16 @@ Where each item runs: **[Phone]** the phone alone; **[Adapter]** phone plus the 
 2. [Phone] Airplane mode: ask about a trouble code and a recall; offline answers arrive and say they are offline.
 3. [Phone] Storage (Settings, Apps, Penelope, Storage) shows one pack, not two, after the update.
 
+## 0h. Sensor catalog expansion (v0.16.0, build 20) (NOT RUN in automated tests)
+Read-only checks. Engine running, then ignition on only. Compare against a reference scanner on the same car.
+1. 2011 BMW 528i (N52N inline-six): Live Data, DIY, add each new sensor. Note which are supported (engine oil temperature, fuel pressure, fuel rail pressure, commanded equivalence ratio, O2 sensors) and which say "Not reported". A sensor the car does not support must say so, never 0.
+2. Compare each supported value with the reference scanner at idle and at about 2,500 rpm: oil temperature, fuel pressure, O2 sensor voltage or equivalence ratio, commanded equivalence ratio. Record the pairs. A wrong or zero value is a failure.
+3. O2 sensors: do the names ("bank 1 sensor 1" and so on) match the scanner's? If the car answers neither 0x13 nor 0x1D the names stay "O2 sensor n".
+4. Air-fuel ratio (calculated) shows only when a wideband sensor is reported and reads about 14.7 at lambda 1.0. Commanded air-fuel ratio comes from 0x44 and is labelled calculated.
+5. Coolant, intake air and oil temperature update about every 4 s at the default poll interval and are never marked stale; set the poll interval to 5 s and check they still are not.
+6. Voice: ask "what is the oil temperature?" and check the spoken value in °F and °C.
+7. Home still shows its connection state as before; freeze frame and the code list behave as before.
+
 ## 0h. Freeze frame (v0.15.0, build 18) (NOT RUN in automated tests)
 Read-only checks. Engine off, ignition on. Nothing is cleared.
 1. 2011 BMW 528i with a stored code: Read codes. The row of the code the car reports shows a "Freeze frame" link; other rows do not.

@@ -4,6 +4,7 @@ One line per stage, newest first. Full reports are attached to each CI run as th
 
 | Date | Stage | Automated gate | Tests | Lint (err/warn) | Detekt | Device testing | Status |
 |---|---|---|---|---|---|---|---|
+| 2026-12-01 | UI Redesign P3: sensor catalog (v0.16.0) | PASS (local) | 1637 run, 0 failed | 0 / 2 | 0 | NOT RUN | NEEDS MANUAL VERIFICATION |
 | 2026-11-30 | UI Redesign P2: freeze frame (v0.15.0) | PASS (local) | 1606 run, 0 failed | 0 / 2 | 0 | NOT RUN | NEEDS MANUAL VERIFICATION |
 | 2026-11-30 | UI Redesign P1: honest diagnostics (v0.14.0) | PASS (local) | 1557 run, 0 failed | 0 / 2 | 0 | NOT RUN | NEEDS MANUAL VERIFICATION |
 | 2026-11-30 | UI Redesign P0: cleanup and branding (v0.13.0) | PASS (local) | 1490 run, 0 failed | 0 / 2 | 0 | NOT RUN | NEEDS MANUAL VERIFICATION |
