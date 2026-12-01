@@ -745,6 +745,7 @@ class ObdManager(
         intervalMillis = { config().pollIntervalMillis.toLong() },
         now = now,
         read = ::pollRead,
+        isGasoline = { activeVehicle()?.engine?.fuelType == com.aicarcompanion.app.domain.model.FuelType.GASOLINE },
     )
 
     override fun livePids(pids: Set<Int>): Flow<LivePollSnapshot> = poller.request(pids)
@@ -794,7 +795,7 @@ class ObdManager(
             if (pid == null) {
                 flowOf(emptyList())
             } else {
-                combine(state, poller.request(setOf(pid.pid))) { s, snap ->
+                combine(state, poller.request(setOf(pid.pid), everyRound = setOf(pid.pid))) { s, snap ->
                     if (s !is ObdConnectionState.Connected || s.vehicleProtocol == null || s.health != LinkHealth.OK) {
                         emptyList()
                     } else {

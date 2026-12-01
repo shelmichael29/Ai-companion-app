@@ -128,7 +128,7 @@ object FreezeFrameDecoder {
      * Readings outside [catalog] are never requested. A missing answer ends the value requests; the rest are
      * marked as not requested ("Not read").
      */
-    suspend fun read(send: suspend (String) -> String?, catalog: List<ObdPid> = ObdPid.entries): FreezeFrameRead {
+    suspend fun read(send: suspend (String) -> String?, catalog: List<ObdPid> = ObdPid.freezeFrameCatalog): FreezeFrameRead {
         val stored = when (val answer = decodeDtc(send(command(DTC_PID)))) {
             FrameDtcAnswer.NoFrame -> return FreezeFrameRead.NoFrame
             FrameDtcAnswer.Unsupported -> return FreezeFrameRead.Unsupported

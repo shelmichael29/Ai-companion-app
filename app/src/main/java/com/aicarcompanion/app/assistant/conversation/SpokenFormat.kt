@@ -9,9 +9,11 @@ import kotlin.math.roundToInt
 
 /** Formats values for speech and display. U.S. units first, metric in parentheses. */
 object SpokenFormat {
+    /** Below this a value gets two decimals, so an O2 sensor's 0.45 V is not spoken as "0.5". */
+    private const val SMALL_VALUE = 2.0
 
     fun liveValue(pid: ObdPid, value: Double): String = when (pid) {
-        ObdPid.COOLANT_TEMP, ObdPid.INTAKE_AIR_TEMP ->
+        ObdPid.COOLANT_TEMP, ObdPid.INTAKE_AIR_TEMP, ObdPid.ENGINE_OIL_TEMP ->
             "${celsiusToF(value).roundToInt()} degrees Fahrenheit (${value.roundToInt()} °C)"
         ObdPid.VEHICLE_SPEED -> "${(value * 0.621371).roundToInt()} miles per hour (${value.roundToInt()} km/h)"
         ObdPid.ENGINE_RPM -> "${value.roundToInt()} RPM"
@@ -21,6 +23,7 @@ object SpokenFormat {
         ObdPid.SHORT_TERM_FUEL_TRIM_B2, ObdPid.LONG_TERM_FUEL_TRIM_B2 -> String.format(Locale.US, "%+.1f percent", value)
         ObdPid.MAF_RATE -> String.format(Locale.US, "%.1f grams per second", value)
         ObdPid.INTAKE_MAP -> "${value.roundToInt()} kPa"
+        else -> String.format(Locale.US, if (kotlin.math.abs(value) < SMALL_VALUE) "%.2f %s" else "%.1f %s", value, pid.unit)
     }
 
     fun celsiusToF(c: Double) = c * 9 / 5 + 32

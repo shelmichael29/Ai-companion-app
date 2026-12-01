@@ -14,9 +14,13 @@ enum class UnitChoice(val symbol: String, val spoken: String, val baseUnit: Stri
     VOLTS("V", "volts", "V"),
     PERCENT("%", "percent", "%"),
     RPM("rpm", "revolutions per minute", "rpm"),
+    LAMBDA("λ", "lambda", "λ"),
+    AIR_FUEL_RATIO("AFR", "air-fuel ratio", "AFR"),
 }
 
 object UnitConversion {
+    private const val SMALL_VOLTS = 2.0
+
     /** Units offered for a sensor whose raw value is in [baseUnit]; the first is the default. */
     fun choicesFor(baseUnit: String): List<UnitChoice> = UnitChoice.entries.filter { it.baseUnit == baseUnit }
         .sortedBy { if (it.symbol == baseUnit) 0 else 1 }
@@ -37,8 +41,9 @@ object UnitConversion {
     fun format(value: Double, unit: UnitChoice): String {
         val v = convert(value, unit)
         return when {
-            unit == UnitChoice.BAR || unit == UnitChoice.POUNDS_PER_MINUTE -> "%.2f".format(v)
-            unit == UnitChoice.VOLTS || unit == UnitChoice.GRAMS_PER_SECOND || unit == UnitChoice.PERCENT || unit == UnitChoice.PSI ->
+            unit == UnitChoice.BAR || unit == UnitChoice.POUNDS_PER_MINUTE || unit == UnitChoice.LAMBDA -> "%.2f".format(v)
+            unit == UnitChoice.VOLTS && kotlin.math.abs(v) < SMALL_VOLTS -> "%.2f".format(v) // O2 sensors swing 0.1-0.9 V
+            unit == UnitChoice.VOLTS || unit == UnitChoice.AIR_FUEL_RATIO || unit == UnitChoice.GRAMS_PER_SECOND || unit == UnitChoice.PERCENT || unit == UnitChoice.PSI ->
                 "%.1f".format(v)
             else -> Math.round(v).toString()
         }
