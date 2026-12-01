@@ -36,7 +36,7 @@ object AssistantProfiles {
             ReplyLength.STANDARD, Humor.LIGHT,
         ),
         AssistantProfile(
-            "janay_latrice", "Janay-Latrice", VoiceGender.FEMALE, 1, "Affectionate, reassuring, playful",
+            "janay_latrice", "Jasmine Carter", VoiceGender.FEMALE, 1, "Affectionate, reassuring, playful",
             "Be affectionate and reassuring, with a playful touch; make the user feel looked after.",
             ReplyLength.STANDARD, Humor.PLAYFUL,
         ),

@@ -9,6 +9,9 @@
 - The new sensors are live-data only: freeze frame (Mode 02) requests are unchanged, and the Home list and default gauges are unchanged. Spoken answers: oil temperature is spoken like coolant temperature; other new readings as a plain value and unit.
 - All requests are single-PID read-only Mode 01.
 
+## 0.15.1 (build 19), 2026-12-01
+- The personality formerly named Janay-Latrice is now **Jasmine Carter** (shown name and how she introduces herself). Her voice, personality and your saved choice are unchanged.
+
 ## 0.15.0 (build 18)
 - Freeze frame. After a code read the app asks the car for its freeze frame (SAE J1979 Mode 02, frame 0): which code stored it, which readings it holds, and their values. Read-only, best effort, on the same link as the code read. A failure never changes the code read or Clear codes.
 - The "Freeze frame" link appears only on the trouble-code row of the code the car says stored the frame, and only for the latest read. A frame from an older read, or for a different code, is never shown.
