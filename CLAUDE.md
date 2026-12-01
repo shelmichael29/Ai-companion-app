@@ -28,7 +28,7 @@ Follow `docs/DEVELOPMENT_QUALITY_GATES.md`. In short:
 - **Branches:** work on a feature branch from the latest `main`, one PR per stage.
 - **Merging:** never merge without the owner's explicit approval.
 - **Integration base:** `main`, which contains only the Penelope app.
-- **ENET is separate:** the experimental BMW ENET tester is not part of Penelope. It lives only in the separate `shelmichael29/Enet-Development` repository (branches `experiment/*`). Never add ENET code, dependencies, build, CI or quality-gate steps to this repository, and never merge ENET work here, until the owner explicitly clears it. Standing merge approval never covers ENET.
+- **ENET is separate:** the experimental BMW ENET tester is not part of Penelope. It lives only in the separate `shelmichael29/Enet-Development` repository (branches `experiment/*`). Never add ENET code, dependencies, build, CI or quality-gate steps to this repository, and never merge ENET work here, until the owner explicitly clears it. Standing merge approval never covers ENET. Test-only exception (owner, 2026-12-01): recorded numbers from the ENET tester may be used as replay fixtures under `app/src/test/resources/replay/`, never as code or in the APK (see the 2026-12-01 row in `docs/project-memory/DECISIONS.md`).
 - **Settings:** knowledge level (Everyday / DIY) and home layout (Easy / Customizable) are independent settings.
 
 ## Model delegation
