@@ -15,7 +15,7 @@ class AssistantProfilesTest {
             all.map { it.id },
         )
         assertEquals(
-            listOf("Penelope", "Janay-Latrice", "Nova", "Luna", "Sage", "Aurora", "Oliver", "Atlas", "Max", "Ace"),
+            listOf("Penelope", "Jasmine Carter", "Nova", "Luna", "Sage", "Aurora", "Oliver", "Atlas", "Max", "Ace"),
             all.map { it.name },
         )
     }

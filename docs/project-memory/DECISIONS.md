@@ -38,6 +38,7 @@ Approved product and technical decisions. Dates are when the change merged into 
 | Owner rules | Never merge without the owner's approval; one PR per stage from the latest `main` | `CLAUDE.md` |
 | 2026-11-26 | **DIY Overview is a single continuous surface with section dividers, not stacked cards** (owner feedback 2026-11-26: modern but professional; too many boxes, fonts and spacing). Tighter type scale (`DiyType`), tabular numerals, monospace codes; Penelope-token colors kept; content unchanged | PR #79, `docs/PHASE1_UI.md` |
 | 2026-11-26 | **Labels clipped at 320 dp width and 200 % font are accepted (Phase 1D L-2).** The Chat title wrapping inside the assistant's name and the Live Data "Dashboard" tab clipping happen only on phones narrower than 360 dp at the largest text size; the owner judged such phones rare and declined the fix. Layouts stay designed for 360 dp and wider. | Owner, 2026-11-26 (`docs/PHASE1D_STABILIZATION.md` L-2) |
+| 2026-12-01 | **Personality renamed: Janay-Latrice → Jasmine Carter.** Only the displayed name and self-introduction change; the stored profile id stays `janay_latrice`, so voice, voice slot, personality and saved preferences carry over. A custom name the user typed is kept. | Owner, 2026-12-01 |
 
 ## ❓ Waiting for the owner
 

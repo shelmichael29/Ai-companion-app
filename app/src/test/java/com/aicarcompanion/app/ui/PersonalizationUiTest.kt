@@ -237,7 +237,7 @@ class PersonalizationUiTest {
         assertEquals(1, tiles.map { it.positionInRoot.x }.toSet().size)
         assertEquals(1, tiles.map { it.size.width }.toSet().size)
         // No tile is cut off by its own bounds: the layout never gives a text less than it wants.
-        compose.onNode(isRadio and hasText("Janay-Latrice", substring = true)).performScrollTo().assertIsDisplayed()
+        compose.onNode(isRadio and hasText("Jasmine Carter", substring = true)).performScrollTo().assertIsDisplayed()
     }
 
     @Test fun normalFontUsesTwoColumnsWithEqualHeightRows() {
