@@ -134,6 +134,6 @@ class InPlaceUpdatePersistenceTest {
 
     private companion object {
         /** v0.14.0, the last merged build. */
-        const val LAST_MERGED_VERSION_CODE = 17
+        const val LAST_MERGED_VERSION_CODE = 18
     }
 }
