@@ -115,7 +115,7 @@ class LivePidPollerTest {
         val good = last.perPid[0x05] as PidSample.Ok
         assertEquals(90.0, good.value, 0.001) // 0x82 - 40 = 90 C
         adapter.responses["0105"] = "NO DATA"
-        advanceTimeBy(2_500)
+        advanceTimeBy(4_500) // coolant is a slow sensor: read every 4th round
         val sample = last.perPid[0x05] as PidSample.NoAnswer
         assertEquals(good, sample.lastGood)
         job.cancel()

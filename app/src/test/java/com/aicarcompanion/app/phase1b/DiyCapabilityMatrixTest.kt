@@ -49,7 +49,8 @@ class DiyCapabilityMatrixTest {
 
     @Test fun `every sensor, including trims MAP and MAF, is visible at DIY`() {
         assertTrue(ObdPid.entries.all { it.visibleAt(diy) })
-        assertEquals(14, ObdPid.entries.size)
+        assertEquals(14, ObdPid.freezeFrameCatalog.size) // the original sensors; 0.16.0 added live-only ones
+        assertEquals(46, ObdPid.entries.size)
     }
 
     @Test fun `the connection console allows read-only requests and blocks everything that could modify the car`() {

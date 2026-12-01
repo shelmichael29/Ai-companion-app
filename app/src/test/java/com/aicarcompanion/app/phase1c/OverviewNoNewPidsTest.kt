@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -26,9 +27,18 @@ import java.time.Instant
 class OverviewNoNewPidsTest {
     private val diyHomePids: Set<Int> = ObdManager.LIVE_PIDS.filter { it.visibleAt(ExplanationLevel.DIY) }.map { it.pid }.toSet()
 
-    @Test fun `every Live Data catalog sensor is already polled by the DIY home`() {
-        val catalog = LiveSensorCatalog.all.map { it.pid }.toSet()
-        assertTrue("catalog sensors not polled by DIY home: ${catalog - diyHomePids}", diyHomePids.containsAll(catalog))
+    @Test fun `every original Live Data sensor and every default gauge is already polled by the DIY home`() {
+        // 0.16.0 added live-only sensors (oil, fuel pressure, O2, ...). They are asked for only by the
+        // Live Data workspace when chosen; the home list and the default gauges must not include them.
+        val original = ObdPid.freezeFrameCatalog.map { it.pid }.toSet()
+        val catalogOriginal = LiveSensorCatalog.all.map { it.pid }.filter { it in original }.toSet()
+        assertEquals(original, catalogOriginal)
+        assertTrue("original sensors not polled by DIY home: ${catalogOriginal - diyHomePids}", diyHomePids.containsAll(catalogOriginal))
+        assertTrue("default gauges not polled by DIY home", diyHomePids.containsAll(LiveSensorCatalog.defaultPids))
+        val added = ObdPid.entries.filter { it.liveOnly }.map { it.pid }.toSet()
+        assertTrue(added.isNotEmpty())
+        assertTrue("new sensors must not be in the home list", diyHomePids.none { it in added })
+        assertTrue("new sensors must not be default gauges", LiveSensorCatalog.defaultPids.none { it in added })
     }
 
     @Test fun `two screens asking at once read only sensors the DIY home asks for`() = runTest {

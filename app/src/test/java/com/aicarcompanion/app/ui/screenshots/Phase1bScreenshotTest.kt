@@ -117,5 +117,5 @@ private fun sampleReadings(): List<SensorReading> {
         ObdPid.INTAKE_MAP to 34.0, ObdPid.ENGINE_RPM to 780.0, ObdPid.VEHICLE_SPEED to 0.0, ObdPid.INTAKE_AIR_TEMP to 24.0,
         ObdPid.MAF_RATE to 3.9, ObdPid.THROTTLE_POSITION to 14.0, ObdPid.FUEL_LEVEL to 62.0, ObdPid.CONTROL_MODULE_VOLTAGE to 14.1,
     )
-    return ObdPid.entries.map { SensorReading(it.label, values.getValue(it), it.unit, Instant.EPOCH, DataOrigin.SAMPLE, it.command) }
+    return ObdPid.entries.filterNot { it.liveOnly }.map { SensorReading(it.label, values.getValue(it), it.unit, Instant.EPOCH, DataOrigin.SAMPLE, it.command) }
 }

@@ -5,6 +5,7 @@ import com.aicarcompanion.app.diagnostics.obd.ObdPid
 import com.aicarcompanion.app.diagnostics.obd.ObdTransport
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -76,12 +77,17 @@ class UnitConversionTest {
 
 class LiveSensorCatalogTest {
     @Test fun `every catalog sensor is a real PID with a matching label and unit`() {
-        LiveSensorCatalog.all.forEach { s ->
+        LiveSensorCatalog.all.filterNot { it.calculated }.forEach { s ->
             val pid = ObdPid.fromPid(s.pid)
             assertNotNull("0x${s.pid.toString(16)}", pid)
             assertEquals(pid!!.label, s.label)
             assertEquals(pid.unit, s.baseUnit)
             assertTrue(s.min < s.max)
+        }
+        // Calculated sensors have ids above 0xFF, so they can never be (or be sent as) a PID.
+        LiveSensorCatalog.all.filter { it.calculated }.forEach { s ->
+            assertTrue(CalculatedSensorIds.isCalculated(s.pid))
+            assertNull(ObdPid.fromPid(s.pid))
         }
         assertEquals(LiveSensorCatalog.all.size, LiveSensorCatalog.all.map { it.pid }.toSet().size)
     }
