@@ -300,7 +300,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val handsFreeCalls: com.aicarcompanion.app.handsfree.CallService get() = androidCalls
     override val permissionBridge = com.aicarcompanion.app.handsfree.android.PermissionRequestBridge()
     override val handsFreePermissions: com.aicarcompanion.app.handsfree.HandsFreePermissions =
-        com.aicarcompanion.app.handsfree.android.AndroidHandsFreePermissions(appContext, permissionBridge) { permission ->
+        com.aicarcompanion.app.handsfree.android.AndroidHandsFreePermissions(appContext, permissionBridge, { settings.settings.value.assistantName }) { permission ->
             // Call state can only be watched once the phone-state permission is held.
             if (permission == com.aicarcompanion.app.handsfree.HandsFreePermission.CALL_CONTROL) androidCalls.startMonitoring()
         }

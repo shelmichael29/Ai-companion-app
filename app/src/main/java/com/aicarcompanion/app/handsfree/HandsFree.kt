@@ -186,25 +186,29 @@ interface SmsService {
 }
 
 /** A runtime permission Penelope asks for only when a feature is first used. */
-enum class HandsFreePermission(val reason: String, val rationale: String) {
+enum class HandsFreePermission(val reason: String, private val rationaleTemplate: String) {
     CONTACTS(
         "look up your contacts",
-        "Penelope looks up the name you say in your contacts so she can call or text the right person. " +
+        "{name} looks up the name you say in your contacts so she can call or text the right person. " +
             "Contacts stay on this phone: they are never saved, logged or sent to the AI.",
     ),
     CALL_PHONE(
         "make phone calls",
-        "Penelope can place the call for you after you say yes. Without this she opens the dialer and you tap call.",
+        "{name} can place the call for you after you say yes. Without this she opens the dialer and you tap call.",
     ),
     CALL_CONTROL(
         "answer and end phone calls",
-        "Penelope can answer, decline and hang up calls when you ask, and tell you when a call is ringing. " +
+        "{name} can answer, decline and hang up calls when you ask, and tell you when a call is ringing. " +
             "She never sees who is calling or what is said.",
     ),
     SEND_SMS(
         "send text messages",
-        "Penelope sends the text only after she reads it back and you say yes. Messages are never saved, logged or sent to the AI.",
+        "{name} sends the text only after she reads it back and you say yes. Messages are never saved, logged or sent to the AI.",
     ),
+    ;
+
+    /** The rationale in the user's chosen assistant name (never hard-coded). */
+    fun rationale(assistantName: String): String = rationaleTemplate.replace("{name}", assistantName)
 }
 
 /** Checks and asks for runtime permissions. [request] suspends until the user answers. */

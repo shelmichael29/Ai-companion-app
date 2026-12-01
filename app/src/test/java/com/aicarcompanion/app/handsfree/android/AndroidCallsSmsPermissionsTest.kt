@@ -194,7 +194,7 @@ class AndroidCallsSmsPermissionsTest {
     @Test fun `a request is shown with its rationale and a grant clears the block and starts the feature`() = runTest {
         val bridge = PermissionRequestBridge()
         val granted = mutableListOf<HandsFreePermission>()
-        val perms = AndroidHandsFreePermissions(app, bridge) { granted += it }
+        val perms = AndroidHandsFreePermissions(app, bridge, { "Jasmine Carter" }) { granted += it }
         var rationale: String? = null
         val watcher = launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
             bridge.requests.collect { request ->
@@ -205,7 +205,8 @@ class AndroidCallsSmsPermissionsTest {
         }
         assertTrue(perms.request(HandsFreePermission.SEND_SMS))
         watcher.cancel()
-        assertEquals(HandsFreePermission.SEND_SMS.rationale, rationale)
+        assertEquals(HandsFreePermission.SEND_SMS.rationale("Jasmine Carter"), rationale)
+        assertTrue("the user's assistant name is used", rationale!!.startsWith("Jasmine Carter "))
         assertNull(perms.blocked.value)
         assertEquals(listOf(HandsFreePermission.SEND_SMS), granted)
     }

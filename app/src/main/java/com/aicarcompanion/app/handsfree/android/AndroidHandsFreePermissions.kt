@@ -46,6 +46,7 @@ class PermissionRequestBridge(private val timeoutMillis: Long = TIMEOUT_MILLIS) 
 class AndroidHandsFreePermissions(
     private val context: Context,
     private val bridge: PermissionRequestBridge,
+    private val assistantName: () -> String = { com.aicarcompanion.app.assistant.persona.AssistantProfiles.default.name },
     private val onGranted: (HandsFreePermission) -> Unit = {},
 ) : HandsFreePermissions {
     private val _blocked = MutableStateFlow<HandsFreePermission?>(null)
@@ -56,7 +57,7 @@ class AndroidHandsFreePermissions(
 
     override suspend fun request(permission: HandsFreePermission): Boolean {
         if (isGranted(permission)) return true
-        bridge.request(manifestPermissions(permission), permission.rationale)
+        bridge.request(manifestPermissions(permission), permission.rationale(assistantName()))
         val ok = isGranted(permission)
         _blocked.value = if (ok) null else permission
         if (ok) onGranted(permission)
