@@ -100,7 +100,7 @@ ksp {
 
 dependencies {
     constraints {
-        implementation("com.google.guava:guava:33.7.2-android") {
+        implementation("com.google.guava:guava:33.8.0-android") {
             because("Earlier versions are affected by GHSA-xxph-c9ww-hj94")
         }
     }
