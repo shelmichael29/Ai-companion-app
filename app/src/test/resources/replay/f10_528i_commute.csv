@@ -1,0 +1,481 @@
+# Recorded with the ENET tester on 2026-11-27 (2011 BMW 528i F10, N52B30). TEST-ONLY numbers; nothing here ships in the APK.
+# Removable: delete app/src/test/resources/replay/, ReplayElmAdapter and F10ReplayTest. Owner decision 2026-12-01 (docs/project-memory/DECISIONS.md).
+# Excerpt: four 30 s windows stitched onto one 120 s timeline: idle 0-30, acceleration 30-60, cruise 60-90, deceleration 90-120 s. Rows thinned (fast every 4th, slow every 2nd). 'Fuel control' value = fuel system 1 status text.
+elapsed_ms,parameter,unit,value,validity,response_ms
+601,Fuel control,,Closed loop: normal oxygen-sensor feedback,valid,27
+631,Calculated load,%,23.529411764705884,valid,29
+660,Short trim bank 1,%,-0.78125,valid,27
+690,Long trim bank 1,%,6.25,valid,30
+721,Short trim bank 2,%,-1.5625,valid,30
+751,Long trim bank 2,%,1.5625,valid,29
+780,Engine speed,rpm,669.0,valid,29
+810,Vehicle speed,km/h,0.0,valid,29
+841,Mass airflow,g/s,3.7,valid,30
+870,Throttle,%,14.901960784313726,valid,28
+900,Bank 1 sensor 2 conventional voltage,V,0.63,valid,29
+930,Bank 2 sensor 2 conventional voltage,V,0.7000000000000001,valid,30
+961,Commanded equivalence ratio,,0.995361328125,valid,30
+991,Accelerator pedal D,%,14.117647058823529,valid,29
+1020,Ignition timing advance,°,1.5,valid,29
+1050,Commanded evaporative purge,%,44.705882352941174,valid,28
+1080,Absolute load,%,20.392156862745097,valid,30
+1120,Relative throttle position,%,5.882352941176471,valid,40
+1150,Absolute throttle position B,%,15.294117647058824,valid,30
+1180,Accelerator pedal E,%,14.117647058823529,valid,29
+5483,Coolant,°C,60.0,valid,32
+5691,Intake air,°C,36.0,valid,30
+5840,Control module voltage,V,14.32,valid,27
+5960,Distance with MIL on,km,60.0,valid,24
+6020,Fuel level,%,42.745098039215684,valid,28
+6050,Warm-ups since codes cleared,count,1.0,valid,29
+6084,Distance since codes cleared,km,162.0,valid,33
+6111,Barometric pressure,kPa,98.0,valid,26
+6140,Catalyst temperature bank 1 sensor 1,°C,371.8,valid,28
+6170,Catalyst temperature bank 2 sensor 1,°C,344.5,valid,30
+6261,Ambient air temperature,°C,16.0,valid,25
+7350,Fuel control,,Closed loop: normal oxygen-sensor feedback,valid,29
+7384,Calculated load,%,24.313725490196077,valid,34
+7410,Short trim bank 1,%,-1.5625,valid,25
+7440,Long trim bank 1,%,6.25,valid,28
+7470,Short trim bank 2,%,-1.5625,valid,29
+7505,Long trim bank 2,%,1.5625,valid,35
+7531,Engine speed,rpm,665.0,valid,25
+7561,Vehicle speed,km/h,0.0,valid,29
+7591,Mass airflow,g/s,3.85,valid,29
+7620,Throttle,%,14.901960784313726,valid,28
+7651,Bank 1 sensor 2 conventional voltage,V,0.625,valid,30
+7682,Bank 2 sensor 2 conventional voltage,V,0.7000000000000001,valid,30
+7711,Commanded equivalence ratio,,0.99652099609375,valid,28
+7740,Accelerator pedal D,%,14.117647058823529,valid,28
+7770,Ignition timing advance,°,1.5,valid,29
+7800,Commanded evaporative purge,%,43.92156862745098,valid,30
+7835,Absolute load,%,20.392156862745097,valid,35
+7860,Relative throttle position,%,5.882352941176471,valid,24
+7890,Absolute throttle position B,%,15.294117647058824,valid,29
+7920,Accelerator pedal E,%,14.117647058823529,valid,29
+13750,Fuel control,,Closed loop: normal oxygen-sensor feedback,valid,29
+13780,Calculated load,%,23.92156862745098,valid,29
+13840,Short trim bank 1,%,0.78125,valid,30
+13870,Long trim bank 1,%,6.25,valid,29
+13900,Short trim bank 2,%,-2.34375,valid,29
+13930,Long trim bank 2,%,1.5625,valid,29
+13961,Engine speed,rpm,657.0,valid,30
+13990,Vehicle speed,km/h,0.0,valid,28
+14050,Mass airflow,g/s,3.7,valid,28
+14079,Throttle,%,14.901960784313726,valid,29
+14110,Bank 1 sensor 2 conventional voltage,V,0.63,valid,29
+14141,Bank 2 sensor 2 conventional voltage,V,0.6900000000000001,valid,28
+14201,Commanded equivalence ratio,,0.99761962890625,valid,31
+14230,Accelerator pedal D,%,14.117647058823529,valid,27
+14260,Ignition timing advance,°,1.5,valid,29
+14320,Commanded evaporative purge,%,43.92156862745098,valid,28
+14536,Absolute load,%,20.392156862745097,valid,35
+14560,Relative throttle position,%,5.882352941176471,valid,23
+14620,Absolute throttle position B,%,15.294117647058824,valid,29
+14652,Accelerator pedal E,%,14.117647058823529,valid,31
+20490,Fuel control,,Closed loop: normal oxygen-sensor feedback,valid,28
+20520,Calculated load,%,23.92156862745098,valid,28
+20550,Short trim bank 1,%,-1.5625,valid,29
+20583,Long trim bank 1,%,6.25,valid,32
+20610,Short trim bank 2,%,-1.5625,valid,27
+20640,Long trim bank 2,%,1.5625,valid,28
+20670,Engine speed,rpm,652.0,valid,28
+20699,Vehicle speed,km/h,0.0,valid,29
+20729,Mass airflow,g/s,3.72,valid,29
+20760,Throttle,%,14.901960784313726,valid,29
+20790,Bank 1 sensor 2 conventional voltage,V,0.655,valid,28
+20820,Bank 2 sensor 2 conventional voltage,V,0.67,valid,29
+20849,Commanded equivalence ratio,,0.99591064453125,valid,29
+20881,Accelerator pedal D,%,14.117647058823529,valid,30
+20911,Ignition timing advance,°,2.5,valid,28
+20941,Commanded evaporative purge,%,45.490196078431374,valid,29
+20969,Absolute load,%,21.176470588235293,valid,28
+21000,Relative throttle position,%,5.882352941176471,valid,29
+21030,Absolute throttle position B,%,15.294117647058824,valid,30
+21060,Accelerator pedal E,%,14.117647058823529,valid,28
+22161,Coolant,°C,62.0,valid,30
+22370,Intake air,°C,36.0,valid,29
+22520,Control module voltage,V,14.32,valid,27
+22640,Distance with MIL on,km,60.0,valid,28
+22700,Fuel level,%,42.745098039215684,valid,30
+22732,Warm-ups since codes cleared,count,1.0,valid,31
+22760,Distance since codes cleared,km,162.0,valid,27
+22790,Barometric pressure,kPa,98.0,valid,29
+22820,Catalyst temperature bank 1 sensor 1,°C,373.0,valid,29
+22850,Catalyst temperature bank 2 sensor 1,°C,345.5,valid,29
+22940,Ambient air temperature,°C,16.0,valid,29
+27232,Fuel control,,Closed loop: normal oxygen-sensor feedback,valid,26
+27259,Calculated load,%,23.92156862745098,valid,27
+27289,Short trim bank 1,%,-0.78125,valid,29
+27320,Long trim bank 1,%,6.25,valid,29
+27350,Short trim bank 2,%,-2.34375,valid,29
+27382,Long trim bank 2,%,1.5625,valid,31
+27410,Engine speed,rpm,669.0,valid,27
+27441,Vehicle speed,km/h,0.0,valid,30
+27470,Mass airflow,g/s,3.82,valid,28
+27499,Throttle,%,14.901960784313726,valid,29
+27529,Bank 1 sensor 2 conventional voltage,V,0.625,valid,29
+27560,Bank 2 sensor 2 conventional voltage,V,0.67,valid,30
+27591,Commanded equivalence ratio,,0.99481201171875,valid,29
+27619,Accelerator pedal D,%,14.117647058823529,valid,28
+27650,Ignition timing advance,°,-0.5,valid,29
+27683,Commanded evaporative purge,%,49.01960784313726,valid,32
+27710,Absolute load,%,20.784313725490197,valid,26
+27741,Relative throttle position,%,5.882352941176471,valid,30
+27769,Absolute throttle position B,%,15.294117647058824,valid,28
+27799,Accelerator pedal E,%,14.117647058823529,valid,30
+30001,Short trim bank 2,%,0.78125,valid,29
+30031,Long trim bank 2,%,-2.34375,valid,29
+30061,Engine speed,rpm,1499.0,valid,29
+30091,Vehicle speed,km/h,33.0,valid,29
+30121,Mass airflow,g/s,14.26,valid,29
+30152,Throttle,%,21.96078431372549,valid,29
+30182,Bank 1 sensor 2 conventional voltage,V,0.685,valid,29
+30212,Bank 2 sensor 2 conventional voltage,V,0.73,valid,29
+30242,Commanded equivalence ratio,,0.9970703125,valid,29
+30273,Accelerator pedal D,%,31.764705882352942,valid,30
+30302,Ignition timing advance,°,26.0,valid,28
+30332,Commanded evaporative purge,%,85.09803921568627,valid,28
+30362,Absolute load,%,32.15686274509804,valid,28
+30392,Relative throttle position,%,13.333333333333334,valid,30
+30423,Absolute throttle position B,%,21.568627450980394,valid,29
+30452,Accelerator pedal E,%,30.980392156862745,valid,28
+31481,Fuel control,,Closed loop: normal oxygen-sensor feedback,valid,29
+31512,Calculated load,%,31.764705882352942,valid,30
+31542,Short trim bank 1,%,-1.5625,valid,29
+31571,Long trim bank 1,%,3.125,valid,29
+34741,Coolant,°C,72.0,valid,30
+34952,Intake air,°C,30.0,valid,29
+35102,Control module voltage,V,14.117,valid,29
+35223,Distance with MIL on,km,60.0,valid,31
+35282,Fuel level,%,45.490196078431374,valid,29
+35311,Warm-ups since codes cleared,count,2.0,valid,29
+35341,Distance since codes cleared,km,162.0,valid,29
+35371,Barometric pressure,kPa,97.0,valid,30
+35402,Catalyst temperature bank 1 sensor 1,°C,465.5,valid,30
+35432,Catalyst temperature bank 2 sensor 1,°C,459.0,valid,30
+35522,Ambient air temperature,°C,14.0,valid,29
+36731,Short trim bank 2,%,0.0,valid,30
+36762,Long trim bank 2,%,-1.5625,valid,29
+36792,Engine speed,rpm,1235.0,valid,30
+36821,Vehicle speed,km/h,23.0,valid,29
+36852,Mass airflow,g/s,4.48,valid,29
+36882,Throttle,%,15.686274509803921,valid,29
+36912,Bank 1 sensor 2 conventional voltage,V,0.03,valid,29
+36942,Bank 2 sensor 2 conventional voltage,V,0.05,valid,29
+36972,Commanded equivalence ratio,,1.115966796875,valid,29
+37001,Accelerator pedal D,%,14.117647058823529,valid,29
+37032,Ignition timing advance,°,-3.0,valid,29
+37061,Commanded evaporative purge,%,6.2745098039215685,valid,29
+37091,Absolute load,%,13.72549019607843,valid,29
+37121,Relative throttle position,%,7.0588235294117645,valid,30
+37152,Absolute throttle position B,%,16.07843137254902,valid,29
+37181,Accelerator pedal E,%,14.117647058823529,valid,29
+38211,Fuel control,,"Open loop: operating conditions (e.g. power enrichment, deceleration fuel cut)",valid,27
+38242,Calculated load,%,14.117647058823529,valid,30
+38271,Short trim bank 1,%,0.0,valid,28
+38301,Long trim bank 1,%,7.03125,valid,29
+43131,Short trim bank 2,%,0.78125,valid,29
+43162,Long trim bank 2,%,-2.34375,valid,30
+43192,Engine speed,rpm,1865.0,valid,28
+43221,Vehicle speed,km/h,17.0,valid,29
+43281,Mass airflow,g/s,20.04,valid,30
+43312,Throttle,%,24.313725490196077,valid,30
+43341,Bank 1 sensor 2 conventional voltage,V,0.665,valid,29
+43373,Bank 2 sensor 2 conventional voltage,V,0.105,valid,32
+43431,Commanded equivalence ratio,,1.00579833984375,valid,29
+43461,Accelerator pedal D,%,35.294117647058826,valid,30
+43491,Ignition timing advance,°,13.5,valid,29
+43551,Commanded evaporative purge,%,73.33333333333333,valid,29
+43761,Absolute load,%,36.07843137254902,valid,29
+43792,Relative throttle position,%,16.470588235294116,valid,29
+43851,Absolute throttle position B,%,24.313725490196077,valid,29
+43881,Accelerator pedal E,%,34.509803921568626,valid,29
+44917,Fuel control,,Closed loop: normal oxygen-sensor feedback,valid,29
+44942,Calculated load,%,51.76470588235294,valid,25
+44971,Short trim bank 1,%,5.46875,valid,29
+45002,Long trim bank 1,%,0.0,valid,30
+49786,Short trim bank 2,%,3.125,valid,24
+49811,Long trim bank 2,%,-1.5625,valid,24
+49841,Engine speed,rpm,1774.0,valid,29
+49876,Vehicle speed,km/h,51.0,valid,34
+49901,Mass airflow,g/s,28.77,valid,24
+49931,Throttle,%,27.058823529411764,valid,29
+49972,Bank 1 sensor 2 conventional voltage,V,0.685,valid,40
+50002,Bank 2 sensor 2 conventional voltage,V,0.77,valid,29
+50031,Commanded equivalence ratio,,1.01025390625,valid,29
+50072,Accelerator pedal D,%,36.470588235294116,valid,39
+50101,Ignition timing advance,°,10.5,valid,29
+50131,Commanded evaporative purge,%,72.94117647058823,valid,29
+50166,Absolute load,%,55.294117647058826,valid,35
+50191,Relative throttle position,%,20.0,valid,24
+50221,Absolute throttle position B,%,27.45098039215686,valid,29
+50251,Accelerator pedal E,%,36.07843137254902,valid,30
+51287,Fuel control,,Closed loop: normal oxygen-sensor feedback,valid,24
+51311,Calculated load,%,65.49019607843137,valid,24
+51341,Coolant,°C,72.0,valid,29
+51376,Short trim bank 1,%,2.34375,valid,34
+51401,Long trim bank 1,%,0.0,valid,24
+51556,Intake air,°C,27.0,valid,35
+51696,Control module voltage,V,14.015,valid,24
+51797,Distance with MIL on,km,60.0,valid,24
+51846,Fuel level,%,45.490196078431374,valid,25
+51871,Warm-ups since codes cleared,count,2.0,valid,25
+51896,Distance since codes cleared,km,162.0,valid,25
+51921,Barometric pressure,kPa,98.0,valid,25
+51947,Catalyst temperature bank 1 sensor 1,°C,590.1,valid,25
+51971,Catalyst temperature bank 2 sensor 1,°C,580.6,valid,24
+52046,Ambient air temperature,°C,14.0,valid,24
+56331,Short trim bank 2,%,3.90625,valid,25
+56356,Long trim bank 2,%,-1.5625,valid,25
+56381,Engine speed,rpm,1625.0,valid,25
+56407,Vehicle speed,km/h,72.0,valid,25
+56431,Mass airflow,g/s,32.25,valid,24
+56466,Throttle,%,29.80392156862745,valid,35
+56491,Bank 1 sensor 2 conventional voltage,V,0.675,valid,24
+56516,Bank 2 sensor 2 conventional voltage,V,0.71,valid,25
+56542,Commanded equivalence ratio,,1.01123046875,valid,26
+56576,Accelerator pedal D,%,37.254901960784316,valid,34
+56601,Ignition timing advance,°,4.0,valid,25
+56626,Commanded evaporative purge,%,98.82352941176471,valid,25
+56651,Absolute load,%,68.23529411764706,valid,25
+56686,Relative throttle position,%,23.529411764705884,valid,35
+56711,Absolute throttle position B,%,30.58823529411765,valid,24
+56736,Accelerator pedal E,%,36.470588235294116,valid,24
+57771,Fuel control,,Closed loop: normal oxygen-sensor feedback,valid,29
+57796,Calculated load,%,72.94117647058823,valid,24
+57823,Short trim bank 1,%,0.78125,valid,26
+57851,Long trim bank 1,%,0.0,valid,28
+60018,Commanded evaporative purge,%,99.6078431372549,valid,29
+60048,Absolute load,%,39.21568627450981,valid,29
+60078,Relative throttle position,%,18.03921568627451,valid,30
+60108,Absolute throttle position B,%,25.88235294117647,valid,30
+60138,Accelerator pedal E,%,32.94117647058823,valid,28
+61168,Fuel control,,Closed loop: normal oxygen-sensor feedback,valid,28
+61198,Calculated load,%,41.568627450980394,valid,30
+61228,Short trim bank 1,%,0.0,valid,29
+61258,Long trim bank 1,%,0.78125,valid,29
+61288,Short trim bank 2,%,-0.78125,valid,29
+61318,Long trim bank 2,%,-3.125,valid,29
+61348,Engine speed,rpm,2172.0,valid,30
+61378,Vehicle speed,km/h,123.0,valid,29
+61408,Mass airflow,g/s,24.59,valid,29
+61438,Throttle,%,25.49019607843137,valid,29
+61468,Bank 1 sensor 2 conventional voltage,V,0.6900000000000001,valid,30
+61498,Bank 2 sensor 2 conventional voltage,V,0.3,valid,28
+61528,Commanded equivalence ratio,,1.0147705078125,valid,30
+61558,Accelerator pedal D,%,33.333333333333336,valid,28
+61588,Ignition timing advance,°,27.5,valid,29
+64428,Coolant,°C,77.0,valid,30
+64638,Intake air,°C,18.0,valid,29
+64788,Control module voltage,V,14.117,valid,30
+64908,Distance with MIL on,km,60.0,valid,29
+64968,Fuel level,%,45.490196078431374,valid,26
+64998,Warm-ups since codes cleared,count,2.0,valid,29
+65028,Distance since codes cleared,km,168.0,valid,30
+65058,Barometric pressure,kPa,98.0,valid,29
+65088,Catalyst temperature bank 1 sensor 1,°C,612.0,valid,29
+65118,Catalyst temperature bank 2 sensor 1,°C,613.6,valid,29
+65208,Ambient air temperature,°C,14.0,valid,30
+66748,Commanded evaporative purge,%,100.0,valid,29
+66778,Absolute load,%,32.15686274509804,valid,29
+66808,Relative throttle position,%,16.07843137254902,valid,29
+66837,Absolute throttle position B,%,23.92156862745098,valid,29
+66868,Accelerator pedal E,%,30.58823529411765,valid,29
+67898,Fuel control,,Closed loop: normal oxygen-sensor feedback,valid,28
+67932,Calculated load,%,39.21568627450981,valid,34
+67958,Short trim bank 1,%,0.0,valid,24
+67988,Long trim bank 1,%,0.78125,valid,29
+68018,Short trim bank 2,%,0.0,valid,29
+68048,Long trim bank 2,%,-3.125,valid,29
+68078,Engine speed,rpm,2196.0,valid,29
+68108,Vehicle speed,km/h,124.0,valid,29
+68137,Mass airflow,g/s,23.58,valid,29
+68168,Throttle,%,25.098039215686274,valid,29
+68197,Bank 1 sensor 2 conventional voltage,V,0.685,valid,29
+68228,Bank 2 sensor 2 conventional voltage,V,0.705,valid,29
+68258,Commanded equivalence ratio,,1.006103515625,valid,29
+68288,Accelerator pedal D,%,32.94117647058823,valid,29
+68318,Ignition timing advance,°,28.5,valid,29
+73268,Commanded evaporative purge,%,99.6078431372549,valid,29
+73477,Absolute load,%,38.431372549019606,valid,29
+73508,Relative throttle position,%,18.03921568627451,valid,29
+73569,Absolute throttle position B,%,25.88235294117647,valid,29
+73598,Accelerator pedal E,%,32.94117647058823,valid,28
+74628,Fuel control,,Closed loop: normal oxygen-sensor feedback,valid,22
+74658,Calculated load,%,40.3921568627451,valid,29
+74688,Short trim bank 1,%,0.0,valid,29
+74717,Long trim bank 1,%,0.78125,valid,29
+74748,Short trim bank 2,%,0.0,valid,30
+74777,Long trim bank 2,%,-3.125,valid,29
+74808,Engine speed,rpm,2270.0,valid,30
+74837,Vehicle speed,km/h,128.0,valid,29
+74867,Mass airflow,g/s,24.7,valid,29
+74897,Throttle,%,25.49019607843137,valid,29
+74927,Bank 1 sensor 2 conventional voltage,V,0.675,valid,30
+74958,Bank 2 sensor 2 conventional voltage,V,0.765,valid,29
+74987,Commanded equivalence ratio,,1.00848388671875,valid,29
+75018,Accelerator pedal D,%,33.333333333333336,valid,29
+75048,Ignition timing advance,°,28.5,valid,29
+79877,Commanded evaporative purge,%,98.43137254901961,valid,29
+79908,Absolute load,%,20.784313725490197,valid,29
+79938,Relative throttle position,%,13.333333333333334,valid,29
+79968,Absolute throttle position B,%,21.568627450980394,valid,29
+79998,Accelerator pedal E,%,27.84313725490196,valid,29
+81031,Fuel control,,Closed loop: normal oxygen-sensor feedback,valid,27
+81057,Calculated load,%,31.764705882352942,valid,26
+81088,Coolant,°C,77.0,valid,29
+81118,Short trim bank 1,%,1.5625,valid,29
+81148,Long trim bank 1,%,0.78125,valid,29
+81178,Short trim bank 2,%,3.125,valid,30
+81207,Long trim bank 2,%,-3.125,valid,29
+81237,Engine speed,rpm,2265.0,valid,29
+81267,Vehicle speed,km/h,128.0,valid,29
+81302,Intake air,°C,18.0,valid,34
+81328,Mass airflow,g/s,21.07,valid,25
+81357,Throttle,%,24.313725490196077,valid,29
+81388,Bank 1 sensor 2 conventional voltage,V,0.665,valid,29
+81418,Bank 2 sensor 2 conventional voltage,V,0.655,valid,29
+81448,Control module voltage,V,14.015,valid,28
+81478,Commanded equivalence ratio,,1.00732421875,valid,30
+81508,Accelerator pedal D,%,31.764705882352942,valid,29
+81537,Ignition timing advance,°,32.0,valid,28
+81567,Distance with MIL on,km,60.0,valid,30
+81628,Fuel level,%,45.490196078431374,valid,30
+81657,Warm-ups since codes cleared,count,2.0,valid,28
+81688,Distance since codes cleared,km,169.0,valid,31
+81717,Barometric pressure,kPa,98.0,valid,28
+81748,Catalyst temperature bank 1 sensor 1,°C,597.8,valid,31
+81778,Catalyst temperature bank 2 sensor 1,°C,602.1,valid,28
+81868,Ambient air temperature,°C,14.0,valid,29
+86607,Commanded evaporative purge,%,99.6078431372549,valid,25
+86638,Absolute load,%,33.72549019607843,valid,29
+86667,Relative throttle position,%,16.862745098039216,valid,29
+86697,Absolute throttle position B,%,24.705882352941178,valid,30
+86728,Accelerator pedal E,%,31.764705882352942,valid,29
+87758,Fuel control,,Closed loop: normal oxygen-sensor feedback,valid,29
+87789,Calculated load,%,35.294117647058826,valid,30
+87817,Short trim bank 1,%,-0.78125,valid,28
+87847,Long trim bank 1,%,0.78125,valid,30
+87877,Short trim bank 2,%,0.78125,valid,29
+87908,Long trim bank 2,%,-3.125,valid,29
+87937,Engine speed,rpm,2176.0,valid,29
+87968,Vehicle speed,km/h,123.0,valid,29
+87997,Mass airflow,g/s,21.54,valid,29
+88028,Throttle,%,24.313725490196077,valid,30
+88058,Bank 1 sensor 2 conventional voltage,V,0.6900000000000001,valid,29
+88087,Bank 2 sensor 2 conventional voltage,V,0.325,valid,29
+88117,Commanded equivalence ratio,,0.994384765625,valid,30
+88148,Accelerator pedal D,%,32.15686274509804,valid,29
+88178,Ignition timing advance,°,30.0,valid,29
+90236,Fuel control,,Closed loop: normal oxygen-sensor feedback,valid,28
+90265,Calculated load,%,46.666666666666664,valid,29
+90295,Short trim bank 1,%,-2.34375,valid,29
+90325,Long trim bank 1,%,0.78125,valid,29
+90356,Short trim bank 2,%,-0.78125,valid,29
+90385,Long trim bank 2,%,-4.6875,valid,29
+90415,Engine speed,rpm,2173.0,valid,29
+90445,Vehicle speed,km/h,123.0,valid,29
+90476,Mass airflow,g/s,28.28,valid,29
+90506,Throttle,%,26.274509803921568,valid,30
+90535,Bank 1 sensor 2 conventional voltage,V,0.685,valid,29
+90565,Bank 2 sensor 2 conventional voltage,V,0.45,valid,29
+90596,Commanded equivalence ratio,,0.99554443359375,valid,29
+90625,Accelerator pedal D,%,34.11764705882353,valid,29
+90656,Ignition timing advance,°,25.5,valid,29
+90685,Commanded evaporative purge,%,0.0,valid,29
+90715,Absolute load,%,43.92156862745098,valid,29
+90745,Relative throttle position,%,19.215686274509803,valid,30
+90776,Absolute throttle position B,%,26.666666666666668,valid,29
+90806,Accelerator pedal E,%,33.72549019607843,valid,30
+91896,Coolant,°C,75.0,valid,29
+92105,Intake air,°C,14.0,valid,29
+92256,Control module voltage,V,14.015,valid,29
+92376,Distance with MIL on,km,60.0,valid,29
+92435,Fuel level,%,42.745098039215684,valid,29
+92466,Warm-ups since codes cleared,count,2.0,valid,29
+92496,Distance since codes cleared,km,210.0,valid,29
+92525,Barometric pressure,kPa,98.0,valid,29
+92555,Catalyst temperature bank 1 sensor 1,°C,637.0,valid,30
+92585,Catalyst temperature bank 2 sensor 1,°C,645.6,valid,29
+92675,Ambient air temperature,°C,11.0,valid,29
+96966,Fuel control,,"Open loop: operating conditions (e.g. power enrichment, deceleration fuel cut)",valid,27
+96996,Calculated load,%,2.3529411764705883,valid,29
+97025,Short trim bank 1,%,0.0,valid,29
+97055,Long trim bank 1,%,0.78125,valid,29
+97085,Short trim bank 2,%,0.0,valid,29
+97115,Long trim bank 2,%,-4.6875,valid,30
+97146,Engine speed,rpm,1972.0,valid,29
+97175,Vehicle speed,km/h,113.0,valid,29
+97205,Mass airflow,g/s,7.73,valid,29
+97235,Throttle,%,17.254901960784313,valid,29
+97265,Bank 1 sensor 2 conventional voltage,V,0.015,valid,29
+97295,Bank 2 sensor 2 conventional voltage,V,0.0,valid,30
+97325,Commanded equivalence ratio,,1.83282470703125,valid,30
+97355,Accelerator pedal D,%,14.117647058823529,valid,29
+97385,Ignition timing advance,°,42.0,valid,29
+97415,Commanded evaporative purge,%,0.0,valid,29
+97446,Absolute load,%,12.549019607843137,valid,30
+97475,Relative throttle position,%,8.235294117647058,valid,29
+97506,Absolute throttle position B,%,17.647058823529413,valid,29
+97535,Accelerator pedal E,%,14.117647058823529,valid,29
+103695,Fuel control,,"Open loop: operating conditions (e.g. power enrichment, deceleration fuel cut)",valid,30
+103725,Calculated load,%,6.666666666666667,valid,30
+103760,Short trim bank 1,%,0.0,valid,34
+103786,Long trim bank 1,%,0.78125,valid,25
+103815,Short trim bank 2,%,0.0,valid,29
+103846,Long trim bank 2,%,-4.6875,valid,31
+103875,Engine speed,rpm,1575.0,valid,29
+103905,Vehicle speed,km/h,90.0,valid,30
+103935,Mass airflow,g/s,6.26,valid,30
+103965,Throttle,%,16.470588235294116,valid,29
+103995,Bank 1 sensor 2 conventional voltage,V,0.025,valid,30
+104025,Bank 2 sensor 2 conventional voltage,V,0.0,valid,30
+104055,Commanded equivalence ratio,,1.99993896484375,valid,29
+104086,Accelerator pedal D,%,14.117647058823529,valid,30
+104115,Ignition timing advance,°,37.5,valid,29
+104145,Commanded evaporative purge,%,0.0,valid,29
+104176,Absolute load,%,13.333333333333334,valid,29
+104206,Relative throttle position,%,7.8431372549019605,valid,29
+104235,Absolute throttle position B,%,16.862745098039216,valid,29
+104265,Accelerator pedal E,%,14.117647058823529,valid,29
+108565,Coolant,°C,75.0,valid,30
+108775,Intake air,°C,15.0,valid,30
+108925,Control module voltage,V,14.117,valid,30
+109045,Distance with MIL on,km,60.0,valid,30
+109105,Fuel level,%,42.745098039215684,valid,29
+109135,Warm-ups since codes cleared,count,2.0,valid,30
+109165,Distance since codes cleared,km,210.0,valid,30
+109195,Barometric pressure,kPa,97.0,valid,29
+109225,Catalyst temperature bank 1 sensor 1,°C,407.8,valid,30
+109255,Catalyst temperature bank 2 sensor 1,°C,430.3,valid,29
+109346,Ambient air temperature,°C,11.0,valid,30
+110435,Fuel control,,"Open loop: operating conditions (e.g. power enrichment, deceleration fuel cut)",valid,24
+110466,Calculated load,%,1.9607843137254901,valid,30
+110495,Short trim bank 1,%,0.0,valid,29
+110525,Long trim bank 1,%,2.34375,valid,29
+110555,Short trim bank 2,%,0.0,valid,29
+110585,Long trim bank 2,%,-3.125,valid,30
+110615,Engine speed,rpm,1239.0,valid,30
+110645,Vehicle speed,km/h,67.0,valid,30
+110677,Mass airflow,g/s,4.63,valid,31
+110705,Throttle,%,15.294117647058824,valid,28
+110735,Bank 1 sensor 2 conventional voltage,V,0.025,valid,29
+110765,Bank 2 sensor 2 conventional voltage,V,0.0,valid,30
+110795,Commanded equivalence ratio,,1.99993896484375,valid,30
+110825,Accelerator pedal D,%,14.117647058823529,valid,29
+110855,Ignition timing advance,°,33.0,valid,30
+110885,Commanded evaporative purge,%,0.0,valid,29
+110915,Absolute load,%,12.549019607843137,valid,30
+110945,Relative throttle position,%,6.666666666666667,valid,30
+110975,Absolute throttle position B,%,16.07843137254902,valid,30
+111005,Accelerator pedal E,%,14.117647058823529,valid,29
+116835,Fuel control,,"Open loop: operating conditions (e.g. power enrichment, deceleration fuel cut)",valid,24
+116865,Calculated load,%,4.705882352941177,valid,30
+116927,Short trim bank 1,%,0.0,valid,30
+116955,Long trim bank 1,%,1.5625,valid,28
+116985,Short trim bank 2,%,0.0,valid,29
+117015,Long trim bank 2,%,-4.6875,valid,30
+117045,Engine speed,rpm,1279.0,valid,29
+117075,Vehicle speed,km/h,37.0,valid,30
+117135,Mass airflow,g/s,5.0,valid,27
